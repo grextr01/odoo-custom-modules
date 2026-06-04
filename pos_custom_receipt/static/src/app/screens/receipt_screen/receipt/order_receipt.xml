@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_custom_receipt.OrderReceipt" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension">
+        <!-- Add dynamic theme classes, accent color style, and discount toggle classes -->
+        <xpath expr="//div[hasclass('pos-receipt')]" position="attributes">
+            <attribute name="t-att-class">{
+                'pos-receipt p-2': true,
+                'theme-modern': props.data.receipt_theme === 'modern',
+                'theme-elegant': props.data.receipt_theme === 'elegant',
+                'theme-carbon': props.data.receipt_theme === 'carbon',
+                'hide-discount-details': !props.data.show_discount_details,
+            }</attribute>
+            <attribute name="t-attf-style">--receipt-primary-color: {{props.data.receipt_primary_color || '#10b981'}};</attribute>
+        </xpath>
+
+        <!-- Customer Name Box right below the Header -->
+        <xpath expr="//ReceiptHeader" position="after">
+            <div t-if="props.data.partner_name and props.data.show_customer_name" class="pos-receipt-customer text-center mb-3 mt-1 py-2 px-3 rounded-2 border">
+                <div class="customer-title text-muted text-uppercase fw-bold" style="font-size: 0.65rem; letter-spacing: 0.05em;">Customer</div>
+                <div class="customer-name fw-bolder mt-1" t-esc="props.data.partner_name" style="font-size: 0.95rem;"/>
+            </div>
+        </xpath>
+
+        <!-- Dynamic Tax Details Toggle -->
+        <xpath expr="//div[hasclass('pos-receipt-taxes')]" position="attributes">
+            <attribute name="t-if">taxTotals and taxTotals.has_tax_groups and props.data.show_tax_details</attribute>
+        </xpath>
+
+        <!-- Add a beautiful LBP Dual Currency box right after the USD total -->
+        <xpath expr="//div[hasclass('receipt-total')]" position="after">
+            <div t-if="props.data.show_lbp_dual_currency_block" class="receipt-lbp-total-box mt-2 mb-3 p-3 border rounded-3 text-center" style="background-color: rgba(0,0,0,0.015); border-style: dashed !important; border-width: 1.5px !important;">
+                <div class="d-flex justify-content-between align-items-center fw-bold text-muted" style="font-size: 0.8rem; letter-spacing: 0.02em;">
+                    <span class="text-uppercase">Total in <t t-esc="props.data.counter_currency_name"/></span>
+                    <span class="text-dark fw-bolder fs-5" t-esc="props.data.total_amount_lbp_formatted"/>
+                </div>
+                <div class="exchange-rate-info text-end text-muted mt-1" style="font-size: 0.68rem; font-style: italic; border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 5px; margin-top: 5px;">
+                    Exchange Rate: <t t-esc="props.data.lbp_exchange_rate_formatted"/>
+                </div>
+            </div>
+        </xpath>
+
+        <!-- Custom Payment Lines display on receipt to show LBP amounts for LBP payments -->
+        <xpath expr="//div[hasclass('paymentlines')]" position="replace">
+            <div class="paymentlines text-start d-flex justify-content-between align-items-center mb-1">
+                <span>
+                    <t t-esc="line.name" />
+                    <t t-if="line.is_lbp"> (<t t-esc="props.data.counter_currency_name"/>)</t>
+                </span>
+                <span class="pos-receipt-right-align text-end d-flex flex-column align-items-end">
+                    <span class="fw-bold"><t t-esc="props.formatCurrency(line.amount)"/></span>
+                    <span t-if="line.is_lbp and line.lbp_amount_formatted" class="text-muted" style="font-size: 0.8rem; font-weight: normal;">
+                        (<t t-esc="line.lbp_amount_formatted"/>)
+                    </span>
+                </span>
+            </div>
+        </xpath>
+
+        <!-- Add a beautiful Barcode at the bottom of the receipt -->
+        <xpath expr="//div[hasclass('pos-receipt-order-data')]" position="after">
+            <div t-if="props.data.show_barcode" class="pos-receipt-barcode text-center mt-3 pt-3 border-top border-dashed">
+                <img t-attf-src="/report/barcode/?type=Code128&amp;value={{props.data.name}}&amp;width=600&amp;height=100" style="width: 100%; max-width: 200px; height: 35px; margin: 0 auto; display: block;" alt="Order Barcode"/>
+                <div class="barcode-text text-muted" t-esc="props.data.name" style="font-size: 0.7rem; font-family: monospace; margin-top: 4px; letter-spacing: 0.05em;"/>
+            </div>
+        </xpath>
+
+        <!-- Remove Powered by Odoo footer -->
+        <xpath expr="//div[hasclass('pos-receipt-order-data')]/p" position="replace"/>
+    </t>
+</templates>

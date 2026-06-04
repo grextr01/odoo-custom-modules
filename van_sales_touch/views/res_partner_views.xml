@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_van_sales_ui" model="ir.actions.client">
+        <field name="name">Van Sales Touch</field>
+        <field name="tag">van_sales_touch.ui</field>
+        <field name="target">fullscreen</field>
+    </record>
+
+    <record id="van_sales_touch_partner_form_inherit" model="ir.ui.view">
+        <field name="name">res.partner.van.sales.form.inherit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="alert alert-info d-flex justify-content-between align-items-center w-100 mb-3" role="alert">
+                    <strong class="fs-5"><i class="fa fa-tablet me-2"/>Van Sales Interface</strong>
+                    <button name="%(van_sales_touch.action_van_sales_ui)d"
+                            type="action"
+                            string="Start Van Sale"
+                            class="btn btn-lg btn-success fw-bold shadow-sm"
+                            icon="fa-shopping-cart"
+                            context="{'default_partner_id': id, 'partner_id': id}"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

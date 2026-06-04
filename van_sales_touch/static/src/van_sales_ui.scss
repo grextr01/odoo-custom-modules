@@ -1,0 +1,33 @@
+.o_van_sales_ui_container {
+    height: 100vh;
+    width: 100vw;
+    z-index: 1050;
+    position: relative;
+
+    .o_van_sales_product_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .o_van_sales_product_card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        
+        &:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+        }
+
+        .card-img-top {
+            border-bottom: 1px solid #eee;
+        }
+    }
+
+    .list-group-item {
+        transition: background-color 0.2s;
+        
+        &:hover {
+            background-color: #f8f9fa;
+        }
+    }
+}

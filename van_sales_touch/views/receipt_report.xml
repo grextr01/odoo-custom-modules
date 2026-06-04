@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_van_receipt" model="ir.actions.report">
+        <field name="name">80mm Receipt</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">van_sales_touch.report_van_receipt_template</field>
+        <field name="report_file">van_sales_touch.report_van_receipt_template</field>
+        <field name="paperformat_id" ref="van_sales_touch.paperformat_80mm_receipt"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_van_receipt_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="font-family: 'Courier New', Courier, monospace; font-size: 12px; width: 100%; max-width: 80mm; margin: 0 auto; color: #000; padding: 5px;">
+                        
+                        <div class="text-center" style="margin-bottom: 10px;">
+                            <h4 style="margin: 5px 0; font-weight: bold;"><t t-esc="o.company_id.name"/></h4>
+                            <div style="font-size: 10px;">
+                                <t t-if="o.company_id.street"><t t-esc="o.company_id.street"/><br/></t>
+                                <t t-if="o.company_id.phone">Tel: <t t-esc="o.company_id.phone"/><br/></t>
+                                <t t-if="o.company_id.vat">VAT: <t t-esc="o.company_id.vat"/></t>
+                            </div>
+                        </div>
+                        
+                        <div style="border-bottom: 1px dashed black; margin-bottom: 5px;"/>
+                        
+                        <div style="margin-bottom: 5px;">
+                            <div><strong>Receipt:</strong> <t t-esc="o.name"/></div>
+                            <div><strong>Date:</strong> <t t-esc="o.invoice_date"/></div>
+                            <div><strong>Customer:</strong> <t t-esc="o.partner_id.name"/></div>
+                            <div><strong>Cashier:</strong> <t t-esc="o.invoice_user_id.name"/></div>
+                        </div>
+
+                        <div style="border-bottom: 1px dashed black; margin-bottom: 5px;"/>
+
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid black;">
+                                    <th style="text-align: left; padding: 2px 0;">Item</th>
+                                    <th style="text-align: center; padding: 2px 0;">Qty</th>
+                                    <th style="text-align: right; padding: 2px 0;">Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.invoice_line_ids.filtered(lambda l: not l.display_type)" t-as="line">
+                                    <tr>
+                                        <td style="text-align: left; padding: 2px 0;"><t t-esc="line.name[:20]"/></td>
+                                        <td style="text-align: center; padding: 2px 0;"><t t-esc="line.quantity"/></td>
+                                        <td style="text-align: right; padding: 2px 0;">
+                                            <span t-field="line.price_subtotal" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div style="border-bottom: 1px dashed black; margin-bottom: 5px;"/>
+
+                        <table style="width: 100%; margin-bottom: 10px;">
+                            <tr t-if="o.amount_tax > 0">
+                                <td style="text-align: left;">Taxes</td>
+                                <td style="text-align: right;">
+                                    <span t-field="o.amount_tax" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                            <tr style="font-size: 14px; font-weight: bold;">
+                                <td style="text-align: left; padding-top: 5px;">TOTAL</td>
+                                <td style="text-align: right; padding-top: 5px;">
+                                    <span t-field="o.amount_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div style="text-align: center; margin-top: 15px;">
+                            <t t-if="o.payment_state in ['paid', 'in_payment']">
+                                <strong style="font-size: 16px;">PAID</strong>
+                            </t>
+                            <t t-else="">
+                                <strong style="font-size: 16px;">TO PAY</strong>
+                            </t>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 10px; font-size: 10px;">
+                            Thank you for your business!
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

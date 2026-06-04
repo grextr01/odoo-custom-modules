@@ -1,0 +1,353 @@
+/* --- 1. CORE visibility toggles and utility styles --- */
+.pos-receipt.hide-discount-details .orderline ul.info-list li:has(em) {
+    display: none !important;
+}
+
+.pos-receipt-barcode img {
+    filter: grayscale(1) contrast(1.5);
+    mix-blend-mode: multiply;
+}
+
+/* Hide Powered by Odoo footer */
+.pos-receipt .pos-receipt-order-data p {
+    display: none !important;
+}
+
+/* --- 2. THEME MODERN PREMIUM (System Sans-Serif Stack, Rounded Badges, Emerald/Dynamic Accent) --- */
+.pos-receipt.theme-modern {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    color: #1f2937;
+    background-color: #ffffff;
+    font-size: 13.5px !important;
+    line-height: 1.5;
+}
+
+/* Header customization in Modern theme */
+.pos-receipt.theme-modern .pos-receipt-contact {
+    font-size: 13px;
+    color: #4b5563;
+}
+
+/* Logo styling */
+.pos-receipt.theme-modern .pos-receipt-logo {
+    border-radius: 12px;
+    max-width: 75px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    border: 1px solid #f3f4f6;
+}
+
+/* Customer Highlight Box */
+.pos-receipt.theme-modern .pos-receipt-customer {
+    background-color: rgba(16, 185, 129, 0.04); /* fallback opacity */
+    background-color: color-mix(in srgb, var(--receipt-primary-color) 6%, transparent);
+    border-color: color-mix(in srgb, var(--receipt-primary-color) 20%, transparent) !important;
+    color: var(--receipt-primary-color);
+    border-radius: 10px !important;
+}
+
+/* Order Line structure */
+.pos-receipt.theme-modern .orderline {
+    border-bottom: 1px solid #f3f4f6 !important;
+    padding: 10px 4px !important;
+    font-size: 13px !important;
+}
+
+.pos-receipt.theme-modern .orderline .product-name {
+    color: #111827;
+    font-weight: 600 !important;
+}
+
+.pos-receipt.theme-modern .orderline .price {
+    color: #111827;
+    font-weight: 700 !important;
+}
+
+.pos-receipt.theme-modern .orderline .qty {
+    background-color: #f3f4f6 !important;
+    color: #4b5563 !important;
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+}
+
+/* Dash separators */
+.pos-receipt.theme-modern .pos-receipt-taxes > div.text-center,
+.pos-receipt.theme-modern .cashier > div,
+.pos-receipt.theme-modern > div.text-center {
+    color: transparent !important;
+    position: relative;
+    height: 12px;
+    margin: 8px 0;
+}
+.pos-receipt.theme-modern .pos-receipt-taxes > div.text-center::after,
+.pos-receipt.theme-modern .cashier > div::after,
+.pos-receipt.theme-modern > div.text-center::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6px;
+    border-bottom: 2px dashed #e5e7eb;
+}
+
+/* Subtotals and Totals styling */
+.pos-receipt.theme-modern .receipt-total {
+    background-color: var(--receipt-primary-color);
+    color: #ffffff !important;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-weight: 700 !important;
+    font-size: 16px !important;
+    margin: 14px 0 !important;
+    display: flex;
+    justify-content: space-between;
+    box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--receipt-primary-color) 30%, transparent);
+}
+
+.pos-receipt.theme-modern .receipt-total span {
+    color: #ffffff !important;
+}
+
+.pos-receipt.theme-modern .receipt-to-pay {
+    font-weight: 600 !important;
+    color: var(--receipt-primary-color) !important;
+    font-size: 14px !important;
+    border-bottom: 2px solid var(--receipt-primary-color);
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+}
+
+.pos-receipt.theme-modern .paymentlines {
+    font-size: 13.5px;
+    color: #374151;
+    font-weight: 500;
+}
+
+.pos-receipt.theme-modern .pos-receipt-taxes {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.pos-receipt.theme-modern .after-footer,
+.pos-receipt.theme-modern .pos-receipt-order-data {
+    color: #9ca3af;
+    font-size: 11px;
+}
+
+/* --- 3. THEME ELEGANT BOUTIQUE (System Serif Stack, double borders, sophisticated luxury) --- */
+.pos-receipt.theme-elegant {
+    font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+    color: #2b2b2b;
+    background-color: #fffdf9; /* creamy elegant page background */
+    font-size: 13px !important;
+    line-height: 1.6;
+}
+
+/* Header settings */
+.pos-receipt.theme-elegant .pos-receipt-contact {
+    font-size: 12.5px;
+    font-style: italic;
+    color: #555;
+}
+
+/* Luxury company title */
+.pos-receipt.theme-elegant .pos-receipt-contact div:first-child {
+    font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #1a1a1a;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.pos-receipt.theme-elegant .pos-receipt-logo {
+    border-radius: 50%; /* perfect circle logo */
+    max-width: 65px;
+    margin-bottom: 12px;
+    border: 2px solid var(--receipt-primary-color);
+    padding: 2px;
+}
+
+/* Customer Elegant Box */
+.pos-receipt.theme-elegant .pos-receipt-customer {
+    border: none !important;
+    border-top: 1px double #c0c0c0 !important;
+    border-bottom: 1px double #c0c0c0 !important;
+    color: #1a1a1a;
+    font-style: italic;
+    border-radius: 0 !important;
+    margin: 10px 0;
+}
+
+/* Items List */
+.pos-receipt.theme-elegant .orderline {
+    border-bottom: 1px dashed #d1d5db !important;
+    padding: 8px 0 !important;
+}
+
+.pos-receipt.theme-elegant .orderline .product-name {
+    font-family: 'Lora', serif !important;
+    font-weight: 500 !important;
+    color: #222;
+}
+
+.pos-receipt.theme-elegant .orderline .qty {
+    background: transparent !important;
+    border: 1px solid #c0c0c0 !important;
+    color: #444 !important;
+    border-radius: 0 !important;
+    padding: 1px 4px !important;
+    font-size: 10px !important;
+}
+
+/* Separator Double Lines */
+.pos-receipt.theme-elegant .pos-receipt-taxes > div.text-center,
+.pos-receipt.theme-elegant .cashier > div,
+.pos-receipt.theme-elegant > div.text-center {
+    color: transparent !important;
+    position: relative;
+    height: 10px;
+    margin: 12px 0;
+}
+.pos-receipt.theme-elegant .pos-receipt-taxes > div.text-center::after,
+.pos-receipt.theme-elegant .cashier > div::after,
+.pos-receipt.theme-elegant > div.text-center::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    border-bottom: 3px double #a1a1a1;
+}
+
+/* Highlight Totals beautifully */
+.pos-receipt.theme-elegant .receipt-total {
+    border-top: 1px solid #1a1a1a;
+    border-bottom: 3px double #1a1a1a;
+    font-family: 'Playfair Display', serif !important;
+    font-weight: 700 !important;
+    font-size: 18px !important;
+    color: #1a1a1a !important;
+    padding: 10px 0 !important;
+    margin: 16px 0 !important;
+    display: flex;
+    justify-content: space-between;
+}
+
+.pos-receipt.theme-elegant .receipt-total span {
+    font-weight: 700 !important;
+    color: var(--receipt-primary-color) !important; /* accent brand color is sophisticated choice */
+}
+
+.pos-receipt.theme-elegant .receipt-change {
+    font-style: italic;
+    color: #666;
+}
+
+/* --- 4. THEME MONOSPACE CARBON (System Monospace Stack, solid block backgrounds, retro terminal tech) --- */
+.pos-receipt.theme-carbon {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    color: #0f172a;
+    background-color: #f8fafc;
+    font-size: 12.5px !important;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+}
+
+.pos-receipt.theme-carbon .pos-receipt-contact {
+    font-size: 11.5px;
+}
+
+.pos-receipt.theme-carbon .pos-receipt-logo {
+    border-radius: 0; /* strict block */
+    max-width: 70px;
+    margin-bottom: 10px;
+    filter: grayscale(1) invert(0);
+    border: 2px solid #000000;
+}
+
+/* Customer Terminal Box */
+.pos-receipt.theme-carbon .pos-receipt-customer {
+    background-color: #0f172a;
+    border: 1px solid #0f172a !important;
+    color: #ffffff !important;
+    border-radius: 0 !important;
+    text-align: left !important;
+}
+
+.pos-receipt.theme-carbon .pos-receipt-customer .customer-title {
+    color: var(--receipt-primary-color) !important;
+}
+
+.pos-receipt.theme-carbon .pos-receipt-customer .customer-name {
+    color: #ffffff !important;
+}
+
+/* Order Line block style */
+.pos-receipt.theme-carbon .orderline {
+    border-bottom: 1px dotted #cbd5e1 !important;
+    padding: 6px 0 !important;
+}
+
+.pos-receipt.theme-carbon .orderline .product-name {
+    font-weight: 700 !important;
+}
+
+.pos-receipt.theme-carbon .orderline .qty {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border-radius: 0 !important;
+    border: none !important;
+    font-size: 10px !important;
+}
+
+/* Monospace dotted separators */
+.pos-receipt.theme-carbon .pos-receipt-taxes > div.text-center,
+.pos-receipt.theme-carbon .cashier > div,
+.pos-receipt.theme-carbon > div.text-center {
+    color: transparent !important;
+    position: relative;
+    height: 10px;
+}
+.pos-receipt.theme-carbon .pos-receipt-taxes > div.text-center::after,
+.pos-receipt.theme-carbon .cashier > div::after,
+.pos-receipt.theme-carbon > div.text-center::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    border-bottom: 1px dotted #0f172a;
+}
+
+/* Solid highlights for Totals */
+.pos-receipt.theme-carbon .receipt-total {
+    border: 2px solid #0f172a;
+    background-color: #f1f5f9;
+    color: #0f172a !important;
+    padding: 8px 10px;
+    font-weight: 700 !important;
+    font-size: 15px !important;
+    margin: 12px 0 !important;
+    border-left: 6px solid var(--receipt-primary-color); /* cyber accent highlight */
+    display: flex;
+    justify-content: space-between;
+}
+
+.pos-receipt.theme-carbon .receipt-total span {
+    color: #0f172a !important;
+}
+
+.pos-receipt.theme-carbon .receipt-to-pay {
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+}
+
+.pos-receipt.theme-carbon .pos-receipt-order-data,
+.pos-receipt.theme-carbon .after-footer {
+    font-size: 10.5px;
+    color: #64748b;
+}

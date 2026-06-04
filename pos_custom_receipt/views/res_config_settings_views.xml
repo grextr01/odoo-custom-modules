@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_receipt_designer" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.receipt.designer</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_bills_and_receipts_section']" position="after">
+                <block title="Receipt Designer Settings" id="pos_receipt_designer_section">
+                    <setting string="Receipt Theme Style" help="Select a custom premium visual layout theme for your tickets.">
+                        <field name="pos_receipt_theme" readonly="pos_has_active_session"/>
+                    </setting>
+                    <setting string="Receipt Accent Color" help="Vibrant primary brand accent color for receipt layouts.">
+                        <field name="pos_receipt_primary_color" widget="color" readonly="pos_has_active_session"/>
+                    </setting>
+                    <setting string="Custom Receipt Logo" help="dedicated grayscale ticket logo (overrides company logo on printed tickets).">
+                        <field name="pos_custom_receipt_logo" widget="image" class="oe_avatar" readonly="pos_has_active_session"/>
+                    </setting>
+                    <setting string="Counter Currency" help="Select a secondary currency to display dual pricing and enable dual-currency checkout.">
+                        <field name="pos_counter_currency_id" readonly="pos_has_active_session"/>
+                    </setting>
+                    <setting string="Receipt Content Visibility" help="Select what information is displayed on the ticket.">
+                        <div class="content-group">
+                            <div class="row">
+                                <div class="col-lg-6">
+                                    <field name="pos_show_cashier_name" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_cashier_name" string="Show Cashier Name" class="fw-normal ms-1 me-4"/>
+                                </div>
+                                <div class="col-lg-6">
+                                    <field name="pos_show_customer_name" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_customer_name" string="Show Customer Name" class="fw-normal ms-1 me-4"/>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-lg-6">
+                                    <field name="pos_show_discount_details" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_discount_details" string="Show Discount Details" class="fw-normal ms-1 me-4"/>
+                                </div>
+                                <div class="col-lg-6">
+                                    <field name="pos_show_tax_details" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_tax_details" string="Show Tax Breakdown" class="fw-normal ms-1 me-4"/>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-lg-6">
+                                    <field name="pos_show_barcode" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_barcode" string="Show Receipt Reference Barcode" class="fw-normal ms-1 me-4"/>
+                                </div>
+                                <div class="col-lg-6" invisible="not pos_counter_currency_id">
+                                    <field name="pos_show_lbp_dual_currency" readonly="pos_has_active_session"/>
+                                    <label for="pos_show_lbp_dual_currency" string="Show Secondary Currency Value" class="fw-normal ms-1 me-4"/>
+                                </div>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('product-content')]/div[hasclass('product-name')]" position="replace">
+            <div class="d-flex flex-column justify-content-center flex-grow-1 overflow-hidden my-2">
+                <div class="overflow-hidden lh-sm product-name"
+                    t-att-class="{'no-image d-flex justify-content-center align-items-center text-center fs-4': !props.imageUrl}"
+                    t-attf-id="article_product_{{props.productId}}"
+                    t-esc="props.name" />
+                <div class="product-price-section d-flex align-items-center gap-2 mt-1 flex-wrap">
+                    <span class="price fw-bold text-primary" style="font-size: 0.95rem;" t-esc="priceFormatted"/>
+                    <span t-if="showLbpPrice" class="price-lbp text-muted" style="font-size: 0.8rem; font-weight: 500; color: #6b7280 !important;" t-esc="lbpPriceFormatted"/>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>

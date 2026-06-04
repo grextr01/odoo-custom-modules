@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pos_config_view_form_inherit_receipt_designer" model="ir.ui.view">
+        <field name="name">pos.config.form.view.inherit.receipt.designer</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('o_settings_container')]" position="inside">
+                <setting string="Receipt Designer Theme" help="Choose a modern, premium, or elegant theme layout for tickets.">
+                    <field name="receipt_theme" readonly="has_active_session"/>
+                </setting>
+                <setting string="Receipt Accent Color" help="Primary accent color used in custom receipt layouts.">
+                    <field name="receipt_primary_color" widget="color" readonly="has_active_session"/>
+                </setting>
+                <setting string="Custom Receipt Logo" help="Upload a dedicated ticket logo (preferably dark/grayscale square).">
+                    <field name="custom_receipt_logo" widget="image" class="oe_avatar" readonly="has_active_session"/>
+                </setting>
+                <setting string="Counter Currency" help="Select a secondary currency to display dual pricing and enable dual-currency checkout.">
+                    <field name="counter_currency_id" readonly="has_active_session"/>
+                </setting>
+                <setting string="Receipt Ticket Content Control" help="Control the visibility of elements printed on tickets.">
+                    <div class="content-group">
+                        <div class="row">
+                            <div class="col-lg-6">
+                                <field name="show_cashier_name" readonly="has_active_session"/>
+                                <label for="show_cashier_name" string="Show Cashier Name" class="fw-normal ms-1 me-4"/>
+                            </div>
+                            <div class="col-lg-6">
+                                <field name="show_customer_name" readonly="has_active_session"/>
+                                <label for="show_customer_name" string="Show Customer Name" class="fw-normal ms-1 me-4"/>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-lg-6">
+                                <field name="show_discount_details" readonly="has_active_session"/>
+                                <label for="show_discount_details" string="Show Discount Details" class="fw-normal ms-1 me-4"/>
+                            </div>
+                            <div class="col-lg-6">
+                                <field name="show_tax_details" readonly="has_active_session"/>
+                                <label for="show_tax_details" string="Show Tax Breakdown" class="fw-normal ms-1 me-4"/>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-lg-6">
+                                <field name="show_barcode" readonly="has_active_session"/>
+                                <label for="show_barcode" string="Show Receipt Reference Barcode" class="fw-normal ms-1 me-4"/>
+                            </div>
+                            <div class="col-lg-6" invisible="not counter_currency_id">
+                                <field name="show_lbp_dual_currency" readonly="has_active_session"/>
+                                <label for="show_lbp_dual_currency" string="Show Secondary Currency Value" class="fw-normal ms-1 me-4"/>
+                            </div>
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

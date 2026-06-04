@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="glowtiqueUI_products_item" inherit_id="website_sale.products_item" name="Glowtique Products Item">
+        <!-- Target the main form context element and append React classes -->
+        <xpath expr="//form[@action='/shop/cart/update']" position="attributes">
+            <attribute name="class" add="order-card h-100 d-flex flex-column justify-content-between" separator=" "/>
+        </xpath>
+
+        <!-- Target the price layout block wrapper and update its styling class -->
+        <xpath expr="//div[hasclass('product_price')]" position="attributes">
+            <attribute name="class" add="order-total mt-2" separator=" "/>
+        </xpath>
+    </template>
+</odoo>

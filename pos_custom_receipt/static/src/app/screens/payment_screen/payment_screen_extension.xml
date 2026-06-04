@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!-- Extend PaymentScreenDue to show counter total due -->
+    <t t-inherit="point_of_sale.PaymentScreenDue" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('total')]" position="after">
+            <div t-if="pos.showLbpDualCurrency" class="total-lbp text-center text-success fs-4 mt-1 border-top border-dotted pt-1">
+                <t t-esc="pos.formatCounterAmount(currentOrder.getTotalDue())" />
+            </div>
+        </xpath>
+    </t>
+
+    <!-- Extend PaymentScreenStatus to show counter remaining and change -->
+    <t t-inherit="point_of_sale.PaymentScreenStatus" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('payment-status-remaining')]/span[hasclass('amount')]" position="after">
+            <div t-if="pos.showLbpDualCurrency" class="remaining-lbp fs-4 text-danger fw-normal text-end pe-5">
+                (<t t-esc="remainingLbpText"/>)
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('payment-status-change')]/span[hasclass('amount')]" position="after">
+            <div t-if="pos.showLbpDualCurrency" class="change-lbp fs-4 text-success fw-normal text-end pe-5">
+                (<t t-esc="changeLbpText"/>)
+            </div>
+        </xpath>
+    </t>
+
+    <!-- Extend PaymentScreenPaymentLines to show counter amounts and the currency toggle button -->
+    <t t-inherit="point_of_sale.PaymentScreenPaymentLines" t-inherit-mode="extension">
+        <!-- Selected line amount customization -->
+        <xpath expr="//t[@t-if='line.isSelected()']//div[contains(@class, 'payment-amount')]" position="replace">
+            <div class="payment-amount px-3 d-flex flex-column align-items-end justify-content-center">
+                <span class="fw-bold"><t t-esc="env.utils.formatCurrency(line.get_amount())" /></span>
+                <span t-if="pos.showLbpDualCurrency and line.is_lbp" class="fs-6 text-muted">
+                    (<t t-esc="line.get_lbp_amount_formatted()"/>)
+                </span>
+            </div>
+        </xpath>
+
+        <!-- Selected line toggle button -->
+        <xpath expr="//t[@t-if='line.isSelected()']//div[contains(@class, 'payment-infos')]" position="before">
+            <div t-if="pos.showLbpDualCurrency" class="d-flex align-items-center ms-2">
+                <button class="btn btn-outline-success btn-sm border-2 fw-bold px-2 py-1"
+                    t-on-click.stop="() => this.toggleCurrency(line)">
+                    <t t-esc="line.is_lbp ? (pos.getCounterCurrency() ? pos.getCounterCurrency().symbol : 'L.L.') : pos.currency.symbol"/>
+                </button>
+            </div>
+        </xpath>
+
+        <!-- Unselected line amount customization -->
+        <xpath expr="//t[@t-else='']//div[contains(@class, 'payment-amount')]" position="replace">
+            <div class="payment-amount px-3 d-flex flex-column align-items-end justify-content-center">
+                <span><t t-esc="env.utils.formatCurrency(line.get_amount())" /></span>
+                <span t-if="pos.showLbpDualCurrency and line.is_lbp" class="fs-6 text-muted">
+                    (<t t-esc="line.get_lbp_amount_formatted()"/>)
+                </span>
+            </div>
+        </xpath>
+    </t>
+</templates>

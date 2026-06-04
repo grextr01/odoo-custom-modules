@@ -1,0 +1,96 @@
+from odoo import models, fields, api
+
+class QuickPurchase(models.Model):
+    _name = 'quick.purchase'
+    _description = 'Quick Purchase'
+
+    name = fields.Char(string='Reference', required=True, readonly=True, copy=False, default='New')
+    vendor_id = fields.Many2one('res.partner', string='Vendor', required=True, domain="[('supplier_rank', '>', 0)]")
+    date = fields.Date(string='Date', required=True, default=fields.Date.context_today)
+    journal_id = fields.Many2one('account.journal', string='Payment Journal', required=True, domain="[('type', 'in', ('bank', 'cash'))]")
+    line_ids = fields.One2many('quick.purchase.line', 'quick_purchase_id', string='Lines')
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirmed', 'Confirmed'),
+        ('done', 'Done')
+    ], string='State', default='draft', required=True, readonly=True)
+    purchase_id = fields.Many2one('purchase.order', string='Purchase Order', readonly=True)
+    bill_id = fields.Many2one('account.move', string='Vendor Bill', readonly=True)
+    amount_total = fields.Float(string='Total', compute='_compute_amount_total', store=True)
+
+    @api.depends('line_ids.price_subtotal')
+    def _compute_amount_total(self):
+        for record in self:
+            record.amount_total = sum(line.price_subtotal for line in record.line_ids)
+
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('quick.purchase') or 'New'
+        return super().create(vals_list)
+
+    def action_confirm_purchase(self):
+        self.ensure_one()
+        po_vals = {
+            'partner_id': self.vendor_id.id,
+            'date_order': self.date,
+            'order_line': [
+                (0, 0, {
+                    'product_id': line.product_id.id,
+                    'product_qty': line.qty,
+                    'price_unit': line.price_unit,
+                }) for line in self.line_ids
+            ]
+        }
+        purchase_order = self.env['purchase.order'].create(po_vals)
+        self.purchase_id = purchase_order
+        purchase_order.button_confirm()
+
+        for picking in purchase_order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')):
+            for move in picking.move_ids:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            picking.button_validate()
+
+        purchase_order.action_create_invoice()
+        bill = purchase_order.invoice_ids.filtered(lambda m: m.state == 'draft')
+        if bill:
+            bill.invoice_date = self.date
+            bill.action_post()
+            self.bill_id = bill[0]
+
+        self.state = 'confirmed'
+
+    def action_pay_bill(self):
+        self.ensure_one()
+        if self.bill_id:
+            payment_register = self.env['account.payment.register'].with_context(
+                active_model='account.move',
+                active_ids=self.bill_id.ids
+            ).create({
+                'journal_id': self.journal_id.id,
+            })
+            payment_register.action_create_payments()
+        self.state = 'done'
+
+class QuickPurchaseLine(models.Model):
+    _name = 'quick.purchase.line'
+    _description = 'Quick Purchase Line'
+
+    quick_purchase_id = fields.Many2one('quick.purchase', string='Quick Purchase', ondelete='cascade')
+    product_id = fields.Many2one('product.product', string='Product', required=True)
+    qty = fields.Float(string='Quantity', default=1.0, required=True)
+    price_unit = fields.Float(string='Unit Price', required=True)
+    price_subtotal = fields.Float(string='Subtotal', compute='_compute_price_subtotal', store=True)
+
+    @api.depends('qty', 'price_unit')
+    def _compute_price_subtotal(self):
+        for line in self:
+            line.price_subtotal = line.qty * line.price_unit
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if self.product_id:
+            self.price_unit = self.product_id.standard_price

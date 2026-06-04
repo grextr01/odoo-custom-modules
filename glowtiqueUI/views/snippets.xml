@@ -1,0 +1,42 @@
+<odoo>
+    <template id="snippet_top_products" name="Glowtique Top Products">
+        <section class="s_top_products py-4">
+            <div class="container">
+                <div class="centered-line">
+                    <p>Our Selection</p>
+                </div>
+                <div>
+                    <div class="AllProductsContainer">
+                        <t t-set="top_products" t-value="request.env['product.template'].search([('website_published', '=', True)], limit=4)"/>
+                        <t t-foreach="top_products" t-as="product">
+                            <t t-call="glowtiqueUI.react_item_card"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template id="snippet_all_products" name="Glowtique All Products">
+        <section class="s_all_products py-4">
+            <div class="container">
+                <div class="centered-line">
+                    <p class="centered-line-text">All Products</p>
+                </div>
+                <div class="AllProductsContainer">
+                    <t t-set="all_products" t-value="request.env['product.template'].search([('website_published', '=', True)], limit=20)"/>
+                    <t t-foreach="all_products" t-as="product">
+                        <t t-call="glowtiqueUI.react_item_card"/>
+                    </t>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template id="glowtique_snippets_register" inherit_id="website.snippets">
+        <xpath expr="//snippets[@id='snippet_structure']" position="inside">
+            <t t-snippet="glowtiqueUI.snippet_top_products" string="Glowtique Selection Grid"/>
+            <t t-snippet="glowtiqueUI.snippet_all_products" string="Glowtique All Products Grid"/>
+        </xpath>
+    </template>
+</odoo>

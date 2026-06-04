@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+
+    <!--
+        1. Add "Bill Customer" button to the resource.booking form header.
+           - Visible only when no sale order is linked yet (sale_order_id is False).
+           - Hidden once a sale order exists (avoids duplicate SO creation).
+    -->
+    <record id="resource_booking_view_form_bill_customer" model="ir.ui.view">
+        <field name="name">resource.booking.form.bill.customer</field>
+        <field name="model">resource.booking</field>
+        <field name="inherit_id" ref="resource_booking.resource_booking_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Insert before the first Share button in the header -->
+            <button name="%(portal.portal_share_action)d" position="before">
+                <button
+                    name="action_bill_customer"
+                    string="Bill Customer"
+                    type="object"
+                    class="btn-primary"
+                    help="Create a Sale Order for this booking and open it."
+                    invisible="sale_order_id != False"
+                />
+            </button>
+        </field>
+    </record>
+
+    <!--
+        2. Fix the "Sales" section visibility on the resource.booking form.
+           sale_resource_booking restricts it to group_sale_salesman.
+           Override to show it for all internal users (base.group_user).
+    -->
+    <record id="resource_booking_form_sales_section_fix" model="ir.ui.view">
+        <field name="name">resource.booking.form.sales.section.fix</field>
+        <field name="model">resource.booking</field>
+        <field name="inherit_id" ref="sale_resource_booking.resource_booking_form"/>
+        <field name="arch" type="xml">
+            <group name="sale" position="attributes">
+                <attribute name="groups">base.group_user</attribute>
+            </group>
+        </field>
+    </record>
+
+</odoo>

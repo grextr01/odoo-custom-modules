@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_custom_receipt.ReceiptHeader" t-inherit="point_of_sale.ReceiptHeader" t-inherit-mode="extension">
+        <!-- Support Custom Logo -->
+        <xpath expr="//img[hasclass('pos-receipt-logo')]" position="attributes">
+            <attribute name="t-attf-src">{{ props.data.custom_receipt_logo_url || ('/web/image?model=res.company&amp;id=' + props.data.company.id + '&amp;field=logo') }}</attribute>
+        </xpath>
+
+        <!-- Dynamic Cashier Visibility Toggle -->
+        <xpath expr="//div[hasclass('cashier')]" position="attributes">
+            <attribute name="t-if">props.data.cashier and props.data.show_cashier_name</attribute>
+        </xpath>
+    </t>
+</templates>

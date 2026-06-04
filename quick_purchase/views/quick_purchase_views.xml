@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_quick_purchase" model="ir.sequence">
+        <field name="name">Quick Purchase</field>
+        <field name="code">quick.purchase</field>
+        <field name="prefix">QP/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="view_quick_purchase_form" model="ir.ui.view">
+        <field name="name">quick.purchase.form</field>
+        <field name="model">quick.purchase</field>
+        <field name="arch" type="xml">
+            <form string="Quick Purchase">
+                <header>
+                    <button name="action_confirm_purchase" string="Confirm Purchase" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_pay_bill" string="Register Payment" type="object" class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="vendor_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="journal_id" readonly="state != 'draft'"/>
+                            <field name="purchase_id" invisible="state == 'draft'"/>
+                            <field name="bill_id" invisible="state == 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products" name="products">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group col="6" class="oe_nosheet oe_clear">
+                        <group class="oe_subtotal_footer oe_right">
+                            <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quick_purchase_list" model="ir.ui.view">
+        <field name="name">quick.purchase.list</field>
+        <field name="model">quick.purchase</field>
+        <field name="arch" type="xml">
+            <list string="Quick Purchases">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="vendor_id"/>
+                <field name="journal_id"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'confirmed'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quick_purchase" model="ir.actions.act_window">
+        <field name="name">Quick Purchase</field>
+        <field name="res_model">quick.purchase</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new quick purchase record.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_quick_operations_root" name="Quick Operations" web_icon="quick_purchase,static/description/icon.png"/>
+    <menuitem id="menu_quick_purchase" name="Quick Purchase" parent="menu_quick_operations_root" action="action_quick_purchase" sequence="10"/>
+</odoo>
