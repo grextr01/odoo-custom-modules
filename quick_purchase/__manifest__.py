@@ -3,7 +3,7 @@
     'version': '1.0',
     'category': 'Purchase',
     'summary': 'Single-click Purchase, Receipt, Billing, and Payment automation',
-    'depends': ['purchase', 'account', 'stock'],
+    'depends': ['purchase', 'account', 'stock', 'barcodes'],
     'data': [
         'security/ir.model.access.csv',
         'views/quick_purchase_views.xml',

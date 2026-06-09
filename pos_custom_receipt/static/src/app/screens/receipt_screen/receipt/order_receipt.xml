@@ -41,7 +41,7 @@
 
         <!-- Custom Payment Lines display on receipt to show LBP amounts for LBP payments -->
         <xpath expr="//div[hasclass('paymentlines')]" position="replace">
-            <div class="paymentlines text-start d-flex justify-content-between align-items-center mb-1">
+            <div class="paymentlines text-start d-flex justify-content-between align-items-center mb-1" t-foreach="props.data.paymentlines" t-as="line" t-key="line_index">
                 <span>
                     <t t-esc="line.name" />
                     <t t-if="line.is_lbp"> (<t t-esc="props.data.counter_currency_name"/>)</t>

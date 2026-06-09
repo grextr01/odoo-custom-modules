@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_pos_form_inherited" model="ir.ui.view">
+        <field name="name">pos.order.form.inherited</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='payment_ids']/list/field[@name='amount']" position="after">
+                <field name="amount_paid"/>
+                <field name="paid_currency_id"/>
+                <field name="exchange_rate"/>
+                <field name="is_lbp"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

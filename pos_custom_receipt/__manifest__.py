@@ -17,6 +17,7 @@ This module allows complete customization of Odoo 18 OWL-based Point of Sale rec
     'data': [
         'views/pos_config_views.xml',
         'views/res_config_settings_views.xml',
+        'views/pos_payment_views.xml',
     ],
     'installable': True,
     'assets': {

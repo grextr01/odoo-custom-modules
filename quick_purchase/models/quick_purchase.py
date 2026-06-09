@@ -2,10 +2,32 @@ from odoo import models, fields, api
 
 class QuickPurchase(models.Model):
     _name = 'quick.purchase'
+    _inherit = ['barcodes.barcode_events_mixin']
     _description = 'Quick Purchase'
 
+    def on_barcode_scanned(self, barcode):
+        product = self.env['product.product'].search([('barcode', '=', barcode)], limit=1)
+        if not product:
+            return {'warning': {
+                'title': 'Product Not Found',
+                'message': f'No product found with barcode "{barcode}"'
+            }}
+        existing_line = self.line_ids.filtered(lambda l: l.product_id == product)
+        if existing_line:
+            existing_line[0].qty += 1.0
+        else:
+            uom = product.uom_po_id or product.uom_id
+            new_line_vals = {
+                'product_id': product.id,
+                'qty': 1.0,
+                'product_uom_id': uom.id,
+                'price_unit': product.standard_price,
+            }
+            new_line = self.env['quick.purchase.line'].new(new_line_vals)
+            self.line_ids |= new_line
+
     name = fields.Char(string='Reference', required=True, readonly=True, copy=False, default='New')
-    vendor_id = fields.Many2one('res.partner', string='Vendor', required=True, domain="[('supplier_rank', '>', 0)]")
+    vendor_id = fields.Many2one('res.partner', string='Vendor', required=True, domain="['|', ('supplier_rank', '>', 0), ('is_company', '=', True)]")
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today)
     journal_id = fields.Many2one('account.journal', string='Payment Journal', required=True, domain="[('type', 'in', ('bank', 'cash'))]")
     line_ids = fields.One2many('quick.purchase.line', 'quick_purchase_id', string='Lines')
@@ -40,7 +62,8 @@ class QuickPurchase(models.Model):
                 (0, 0, {
                     'product_id': line.product_id.id,
                     'product_qty': line.qty,
-                    'price_unit': line.price_unit,
+                    'price_unit': line.product_id.uom_id._compute_price(line.price_unit, line.product_uom_id),
+                    'product_uom': line.product_uom_id.id,
                 }) for line in self.line_ids
             ]
         }
@@ -83,14 +106,40 @@ class QuickPurchaseLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product', required=True)
     qty = fields.Float(string='Quantity', default=1.0, required=True)
     price_unit = fields.Float(string='Unit Price', required=True)
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
     price_subtotal = fields.Float(string='Subtotal', compute='_compute_price_subtotal', store=True)
 
-    @api.depends('qty', 'price_unit')
+    @api.depends('qty', 'price_unit', 'product_uom_id', 'product_id.uom_id')
     def _compute_price_subtotal(self):
         for line in self:
-            line.price_subtotal = line.qty * line.price_unit
+            if line.product_id and line.product_uom_id:
+                ref_qty = line.product_uom_id._compute_quantity(line.qty, line.product_id.uom_id)
+                line.price_subtotal = ref_qty * line.price_unit
+            else:
+                line.price_subtotal = line.qty * line.price_unit
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id:
             self.price_unit = self.product_id.standard_price
+            self.product_uom_id = self.product_id.uom_po_id or self.product_id.uom_id
+
+class ProductTemplate(models.Model):
+    _inherit = 'product.template'
+
+    quick_qty = fields.Float(string='New Quantity')
+
+    def action_update_quantity(self):
+        self.ensure_one()
+        if not self.is_storable:
+            return
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        location = warehouse.lot_stock_id
+        if location:
+            variant = self.product_variant_id or self.product_variant_ids[:1]
+            if not variant:
+                return
+            current_qty = self.qty_available
+            diff = self.quick_qty - current_qty
+            if diff:
+                self.env['stock.quant']._update_available_quantity(variant, location, diff)
