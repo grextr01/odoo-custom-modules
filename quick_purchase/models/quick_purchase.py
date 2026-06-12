@@ -143,3 +143,62 @@ class ProductTemplate(models.Model):
             diff = self.quick_qty - current_qty
             if diff:
                 self.env['stock.quant']._update_available_quantity(variant, location, diff)
+
+class AccountPaymentRegister(models.TransientModel):
+    _inherit = 'account.payment.register'
+
+    def _create_payments(self):
+        payments = super()._create_payments()
+        active_session = self.env['pos.session'].search([
+            ('state', '=', 'opened'),
+            ('user_id', '=', self.env.user.id)
+        ], limit=1)
+        if active_session:
+            if not (self.journal_id == active_session.config_id.journal_id or self.journal_id == active_session.cash_journal_id or self.journal_id in active_session.payment_method_ids.journal_id):
+                active_session = False
+        if not active_session:
+            open_sessions = self.env['pos.session'].search([('state', '=', 'opened')])
+            for session in open_sessions:
+                if self.journal_id == session.config_id.journal_id or self.journal_id == session.cash_journal_id or self.journal_id in session.payment_method_ids.journal_id:
+                    active_session = session
+                    break
+        if active_session:
+            for payment in payments:
+                if payment.payment_type == 'outbound':
+                    payment.write({'pos_session_id': active_session.id})
+        return payments
+
+class PosSession(models.Model):
+    _inherit = 'pos.session'
+
+    @api.depends('payment_method_ids', 'order_ids', 'cash_register_balance_start')
+    def _compute_cash_balance(self):
+        super()._compute_cash_balance()
+        for session in self:
+            payments = self.env['account.payment'].search([
+                ('pos_session_id', '=', session.id),
+                ('payment_type', '=', 'outbound'),
+                ('state', 'in', ('posted', 'paid'))
+            ])
+            session.cash_register_balance_end -= sum(payments.mapped('amount'))
+            session.cash_register_difference = session.cash_register_balance_end_real - session.cash_register_balance_end
+
+    def get_closing_control_data(self):
+        res = super().get_closing_control_data()
+        payments = self.env['account.payment'].search([
+            ('pos_session_id', '=', self.id),
+            ('payment_type', '=', 'outbound'),
+            ('state', 'in', ('posted', 'paid'))
+        ])
+        if payments and 'default_cash_details' in res and res['default_cash_details']:
+            total_pay = sum(payments.mapped('amount'))
+            res['default_cash_details']['amount'] -= total_pay
+            if 'moves' not in res['default_cash_details']:
+                res['default_cash_details']['moves'] = []
+            for p in payments:
+                res['default_cash_details']['moves'].append({
+                    'name': p.memo or p.name or 'Vendor Bill Payment',
+                    'amount': -p.amount
+                })
+        return res
+
