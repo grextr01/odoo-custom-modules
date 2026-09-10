@@ -1,4 +1,4 @@
-from odoo import models, fields, api, Command
+from odoo import models, fields, api, Command, _
 
 class PosSession(models.Model):
     _inherit = 'pos.session'
@@ -9,15 +9,38 @@ class PosSession(models.Model):
     closing_cash_counter = fields.Float(string='Closing Cash (Counter)')
     expected_cash_base = fields.Float(string='Expected Cash (Base)', compute='_compute_expected_cash_split')
     expected_cash_counter = fields.Float(string='Expected Cash (Counter)', compute='_compute_expected_cash_split')
+    cash_difference_base = fields.Float(string='Cash Difference (Base)', compute='_compute_cash_difference_split')
+    cash_difference_counter = fields.Float(string='Cash Difference (Counter)', compute='_compute_cash_difference_split')
 
     @api.depends('order_ids', 'opening_cash_base', 'opening_cash_counter')
     def _compute_expected_cash_split(self):
         for session in self:
             cash_payments = session.order_ids.payment_ids.filtered(lambda p: p.payment_method_id.type == 'cash')
-            total_paid_base = sum(cash_payments.mapped('paid_amount_base'))
-            total_change_base = sum(cash_payments.mapped('change_base'))
-            total_paid_counter = sum(cash_payments.mapped('paid_amount_counter'))
-            total_change_counter = sum(cash_payments.mapped('change_counter'))
+            counter_currency = session.config_id.counter_currency_id or session.company_id.counter_currency_id
+            rate = session.company_id.counter_currency_rate or 89500.0
+
+            total_paid_base = 0.0
+            total_change_base = 0.0
+            total_paid_counter = 0.0
+            total_change_counter = 0.0
+
+            for p in cash_payments:
+                is_counter = (
+                    p.is_lbp or 
+                    p.paid_currency_id == counter_currency or 
+                    getattr(p.payment_method_id, 'is_counter_currency', False) or 
+                    (p.payment_method_id.journal_id.currency_id and p.payment_method_id.journal_id.currency_id != session.company_id.currency_id)
+                )
+                if is_counter:
+                    c_paid = p.amount_paid_native or p.paid_amount_counter
+                    if not c_paid and p.amount:
+                        c_paid = p.amount / rate if session.company_id.currency_id.name == 'LBP' else p.amount * rate
+                    total_paid_counter += c_paid
+                    total_change_counter += p.change_counter
+                else:
+                    b_paid = p.amount_converted_base or p.paid_amount_base or p.amount
+                    total_paid_base += b_paid
+                    total_change_base += p.change_base
 
             outbound_payments = self.env['account.payment'].search([
                 ('pos_session_id', '=', session.id),
@@ -25,10 +48,16 @@ class PosSession(models.Model):
                 ('state', 'in', ('posted', 'paid'))
             ])
             outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
-            outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == session.config_id.counter_currency_id).mapped('amount'))
+            outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount'))
 
             session.expected_cash_base = session.opening_cash_base + total_paid_base - total_change_base - outbound_base
             session.expected_cash_counter = session.opening_cash_counter + total_paid_counter - total_change_counter - outbound_counter
+
+    @api.depends('closing_cash_base', 'expected_cash_base', 'closing_cash_counter', 'expected_cash_counter')
+    def _compute_cash_difference_split(self):
+        for session in self:
+            session.cash_difference_base = session.closing_cash_base - session.expected_cash_base
+            session.cash_difference_counter = session.closing_cash_counter - session.expected_cash_counter
 
     def _get_counter_cash_account(self, currency, mode='pos'):
         company = self.env.company
@@ -81,11 +110,24 @@ class PosSession(models.Model):
             return super()._create_cash_statement_lines_and_cash_move_lines(data)
 
         cash_payments = session.order_ids.payment_ids.filtered(lambda p: p.payment_method_id.type == 'cash')
-        has_dual = any(p.paid_amount_counter or p.change_counter for p in cash_payments)
+        has_dual = any(
+            p.paid_amount_counter or p.change_counter or p.is_lbp or
+            getattr(p.payment_method_id, 'is_counter_currency', False) or
+            (p.payment_method_id.journal_id.currency_id and p.payment_method_id.journal_id.currency_id != session.company_id.currency_id)
+            for p in cash_payments
+        )
         if not has_dual:
             return super()._create_cash_statement_lines_and_cash_move_lines(data)
 
-        MoveLine = data.get('MoveLine')
+        if not session.move_id:
+            account_move = self.env['account.move'].create({
+                'journal_id': session.config_id.journal_id.id,
+                'date': fields.Date.context_today(session),
+                'ref': session.name,
+            })
+            session.write({'move_id': account_move.id})
+
+        MoveLine = data.get('MoveLine') or self.env['account.move.line'].with_context(check_move_validity=False, skip_invoice_sync=True)
         combine_cash_statement_line_vals = []
         combine_cash_receivable_vals = []
         
@@ -95,52 +137,50 @@ class PosSession(models.Model):
             if not pm_payments:
                 continue
             
-            total_paid_base = sum(pm_payments.mapped('paid_amount_base'))
-            total_change_base = sum(pm_payments.mapped('change_base'))
-            net_base = total_paid_base - total_change_base
-            
-            total_paid_counter = sum(pm_payments.mapped('paid_amount_counter'))
-            total_change_counter = sum(pm_payments.mapped('change_counter'))
-            net_counter = total_paid_counter - total_change_counter
+            is_counter_pm = getattr(payment_method, 'is_counter_currency', False) or (payment_method.journal_id.currency_id and payment_method.journal_id.currency_id != session.company_id.currency_id)
+            if is_counter_pm:
+                total_paid_counter = sum(p.amount_paid_native or p.paid_amount_counter for p in pm_payments)
+                total_change_counter = sum(p.change_counter for p in pm_payments)
+                net_counter = total_paid_counter - total_change_counter
+                net_base = sum(p.amount_converted_base or p.amount for p in pm_payments)
 
-            if not session.currency_id.is_zero(net_base):
-                combine_cash_statement_line_vals.append({
-                    'date': fields.Date.context_today(session),
-                    'amount': net_base,
-                    'payment_ref': session.name,
-                    'pos_session_id': session.id,
-                    'journal_id': payment_method.journal_id.id,
-                    'counterpart_account_id': session._get_receivable_account(payment_method).id,
-                })
-                combine_cash_receivable_vals.append(session._get_combine_receivable_vals(
-                    payment_method,
-                    net_base,
-                    net_base
-                ))
-            
-            if not counter_currency.is_zero(net_counter):
-                net_counter_in_base = counter_currency._convert(
-                    net_counter,
-                    session.currency_id,
-                    session.company_id,
-                    fields.Date.context_today(session)
-                )
-                
-                combine_cash_statement_line_vals.append({
-                    'date': fields.Date.context_today(session),
-                    'amount': net_counter_in_base,
-                    'payment_ref': f"{session.name} ({counter_currency.name})",
-                    'pos_session_id': session.id,
-                    'journal_id': payment_method.journal_id.id,
-                    'foreign_currency_id': counter_currency.id,
-                    'amount_currency': net_counter,
-                    'counterpart_account_id': session._get_receivable_account(payment_method).id,
-                })
-                combine_cash_receivable_vals.append(session._get_combine_receivable_vals(
-                    payment_method,
-                    net_counter_in_base,
-                    net_counter_in_base
-                ))
+                if not counter_currency.is_zero(net_counter):
+                    st_vals = {
+                        'date': fields.Date.context_today(session),
+                        'amount': net_counter,
+                        'payment_ref': f"{session.name} ({payment_method.name})",
+                        'pos_session_id': session.id,
+                        'journal_id': payment_method.journal_id.id,
+                        'counterpart_account_id': session._get_receivable_account(payment_method).id,
+                    }
+                    if payment_method.journal_id.currency_id:
+                        st_vals['foreign_currency_id'] = counter_currency.id
+                        st_vals['amount_currency'] = net_counter
+                    combine_cash_statement_line_vals.append(st_vals)
+                    combine_cash_receivable_vals.append(session._get_combine_receivable_vals(
+                        payment_method,
+                        net_base,
+                        net_base
+                    ))
+            else:
+                total_paid_base = sum(p.amount_converted_base or p.paid_amount_base or p.amount for p in pm_payments)
+                total_change_base = sum(p.change_base for p in pm_payments)
+                net_base = total_paid_base - total_change_base
+
+                if not session.currency_id.is_zero(net_base):
+                    combine_cash_statement_line_vals.append({
+                        'date': fields.Date.context_today(session),
+                        'amount': net_base,
+                        'payment_ref': f"{session.name} ({payment_method.name})",
+                        'pos_session_id': session.id,
+                        'journal_id': payment_method.journal_id.id,
+                        'counterpart_account_id': session._get_receivable_account(payment_method).id,
+                    })
+                    combine_cash_receivable_vals.append(session._get_combine_receivable_vals(
+                        payment_method,
+                        net_base,
+                        net_base
+                    ))
 
         BankStatementLine = self.env['account.bank.statement.line']
         combine_cash_statement_lines = BankStatementLine.create(combine_cash_statement_line_vals).mapped('move_id.line_ids').filtered(lambda line: line.account_id.account_type == 'asset_receivable')
@@ -154,16 +194,67 @@ class PosSession(models.Model):
         })
         return data
 
-    def set_opening_control_split(self, cashbox_value, notes, opening_cash_base, opening_cash_counter):
+    def _post_statement_difference(self, amount):
+        session = self
+        counter_currency = session.config_id.counter_currency_id
+        if not counter_currency or (not session.cash_difference_base and not session.cash_difference_counter):
+            return super()._post_statement_difference(amount)
+
+        BankStatementLine = self.env['account.bank.statement.line']
+
+        # 1. Base Cash Difference
+        if session.cash_difference_base and not session.currency_id.is_zero(session.cash_difference_base):
+            base_journal = session.cash_journal_id
+            diff_base = session.cash_difference_base
+            account_id = base_journal.loss_account_id.id if diff_base < 0 else base_journal.profit_account_id.id
+            if account_id:
+                BankStatementLine.create({
+                    'journal_id': base_journal.id,
+                    'amount': diff_base,
+                    'date': session.statement_line_ids.sorted()[-1:].date or fields.Date.context_today(session),
+                    'pos_session_id': session.id,
+                    'payment_ref': _("Cash difference (Base) - closing"),
+                    'counterpart_account_id': account_id,
+                })
+
+        # 2. Counter Cash Difference
+        if session.cash_difference_counter and not counter_currency.is_zero(session.cash_difference_counter):
+            counter_pms = session.payment_method_ids.filtered(lambda pm: pm.type == 'cash' and getattr(pm, 'is_counter_currency', False))
+            counter_journal = counter_pms[:1].journal_id if counter_pms else False
+            if not counter_journal:
+                counter_journal = self.env['account.journal'].search([
+                    ('company_id', '=', session.company_id.id),
+                    ('type', '=', 'cash'),
+                    ('currency_id', '=', counter_currency.id),
+                ], limit=1)
+            
+            if counter_journal:
+                diff_counter = session.cash_difference_counter
+                account_id = counter_journal.loss_account_id.id if diff_counter < 0 else counter_journal.profit_account_id.id
+                if account_id:
+                    st_vals = {
+                        'journal_id': counter_journal.id,
+                        'amount': diff_counter,
+                        'date': session.statement_line_ids.sorted()[-1:].date or fields.Date.context_today(session),
+                        'pos_session_id': session.id,
+                        'payment_ref': _("Cash difference (Counter) - closing"),
+                        'counterpart_account_id': account_id,
+                    }
+                    if counter_journal.currency_id:
+                        st_vals['foreign_currency_id'] = counter_currency.id
+                        st_vals['amount_currency'] = diff_counter
+                    BankStatementLine.create(st_vals)
+
+    def set_opening_control_split(self, cashbox_value=0.0, notes='', opening_cash_base=0.0, opening_cash_counter=0.0, **kwargs):
         self.ensure_one()
-        self.opening_cash_base = opening_cash_base
-        self.opening_cash_counter = opening_cash_counter
+        self.opening_cash_base = opening_cash_base or kwargs.get('opening_cash_base', 0.0)
+        self.opening_cash_counter = opening_cash_counter or kwargs.get('opening_cash_counter', 0.0)
         self.set_opening_control(cashbox_value, notes)
 
-    def post_closing_cash_details_split(self, counted_cash, closing_cash_base, closing_cash_counter):
+    def post_closing_cash_details_split(self, counted_cash=0.0, closing_cash_base=0.0, closing_cash_counter=0.0, **kwargs):
         self.ensure_one()
-        self.closing_cash_base = closing_cash_base
-        self.closing_cash_counter = closing_cash_counter
+        self.closing_cash_base = closing_cash_base or kwargs.get('closing_cash_base', 0.0)
+        self.closing_cash_counter = closing_cash_counter or kwargs.get('closing_cash_counter', 0.0)
         return self.post_closing_cash_details(counted_cash)
 
     def action_pos_session_open(self):
@@ -180,13 +271,12 @@ class PosSession(models.Model):
                     session.opening_cash_counter = last_session.closing_cash_counter
         return res
 
-
     def get_closing_control_data(self):
         res = super().get_closing_control_data()
         session = self
         counter_currency = session.config_id.counter_currency_id
         if counter_currency:
-            rate = 1.0 / counter_currency.rate if counter_currency.rate else 1.0
+            rate = session.company_id.counter_currency_rate or (1.0 / counter_currency.rate if counter_currency.rate else 1.0)
             res.update({
                 'counter_currency': {
                     'id': counter_currency.id,
@@ -195,6 +285,8 @@ class PosSession(models.Model):
                 },
                 'expected_cash_base': session.expected_cash_base,
                 'expected_cash_counter': session.expected_cash_counter,
+                'cash_difference_base': session.cash_difference_base,
+                'cash_difference_counter': session.cash_difference_counter,
                 'exchange_rate': rate,
             })
         return res
@@ -207,6 +299,7 @@ class PosSession(models.Model):
         fields_list += [
             'opening_cash_base', 'opening_cash_counter',
             'closing_cash_base', 'closing_cash_counter',
-            'expected_cash_base', 'expected_cash_counter'
+            'expected_cash_base', 'expected_cash_counter',
+            'cash_difference_base', 'cash_difference_counter'
         ]
-        return fields_list
+        return list(set(fields_list))

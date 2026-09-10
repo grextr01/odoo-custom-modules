@@ -12,7 +12,7 @@ patch(OpeningControlPopup.prototype, {
             this.state.openingCashBase = this.env.utils.formatCurrency(startBase, false);
             this.state.openingCashCounter = this.env.utils.formatCurrency(startCounter, false);
             this.state.openingCash = this.env.utils.formatCurrency(
-                startBase + startCounter / this.pos.getCounterRate(),
+                startBase + this.pos.toBaseAmount(startCounter),
                 false
             );
         }
@@ -22,8 +22,7 @@ patch(OpeningControlPopup.prototype, {
         if (this.pos.showLbpDualCurrency) {
             const baseVal = this.env.utils.isValidFloat(this.state.openingCashBase) ? parseFloat(this.state.openingCashBase) : 0;
             const counterVal = this.env.utils.isValidFloat(this.state.openingCashCounter) ? parseFloat(this.state.openingCashCounter) : 0;
-            const rate = this.pos.getCounterRate();
-            const total = baseVal + counterVal / rate;
+            const total = baseVal + this.pos.toBaseAmount(counterVal);
             this.state.openingCash = this.env.utils.formatCurrency(total, false);
         } else {
             super.handleInputChange();

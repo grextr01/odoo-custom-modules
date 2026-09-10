@@ -15,9 +15,8 @@ patch(PaymentScreenPaymentLines.prototype, {
 
         const counter = this.pos.getCounterCurrency();
         if (!counter) return;
-        const exchangeRate = this.pos.getCounterRate();
 
-        // Toggle state using update
+        // Toggle state
         line.update({ is_lbp: !line.is_lbp });
 
         // Update the buffer and trigger re-evaluation
@@ -25,15 +24,16 @@ patch(PaymentScreenPaymentLines.prototype, {
             this.numberBuffer.reset();
         } else if (line.is_lbp) {
             const counterAmount = counter.name === 'LBP' 
-                ? Math.round(line.get_amount() * exchangeRate)
-                : Number((line.get_amount() * exchangeRate).toFixed(2));
+                ? Math.round(this.pos.toCounterAmount(line.get_amount()))
+                : Number(this.pos.toCounterAmount(line.get_amount()).toFixed(2));
+            line.amount_paid_native = counterAmount;
             this.numberBuffer.set(counterAmount.toString());
         } else {
-            const mainAmount = line.get_amount();
-            this.numberBuffer.set(mainAmount.toFixed(this.pos.currency.decimal_places));
+            line.amount_paid_native = line.get_amount();
+            this.numberBuffer.set(line.get_amount().toFixed(this.pos.currency.decimal_places));
         }
 
-        // Trigger screen/order update
+        line.update_currency_fields();
         this.props.updateSelectedPaymentline();
     }
 });

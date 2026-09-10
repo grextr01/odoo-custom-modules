@@ -33,38 +33,68 @@ patch(PosStore.prototype, {
         return allCurrencies.find(c => c.id === counterId);
     },
 
+    getExchangeRate() {
+        if (this.config?.counter_currency_rate && this.config.counter_currency_rate > 0) {
+            return this.config.counter_currency_rate;
+        }
+        return 89500.0;
+    },
+
     getCounterRate() {
         const counter = this.getCounterCurrency();
         if (!counter) {
             return 1.0;
         }
-        const mainRate = this.currency.rate || 1.0;
-        const counterRate = counter.rate || 1.0;
-        return counterRate / mainRate;
+        const rate = this.getExchangeRate();
+        if (this.currency.name === 'LBP' && counter.name === 'USD') {
+            return 1.0 / rate;
+        } else if (this.currency.name === 'USD' && counter.name === 'LBP') {
+            return rate;
+        }
+        return 1.0 / rate;
     },
 
-    formatCounterAmount(amountMain) {
+    toCounterAmount(amountBase) {
         const counter = this.getCounterCurrency();
-        if (!counter) {
-            return "";
+        if (!counter) return amountBase;
+        const rate = this.getExchangeRate();
+        if (this.currency.name === 'LBP' && counter.name === 'USD') {
+            return amountBase / rate;
+        } else if (this.currency.name === 'USD' && counter.name === 'LBP') {
+            return amountBase * rate;
         }
-        const exchangeRate = this.getCounterRate();
-        const totalCounter = amountMain * exchangeRate;
-        
-        let formattedAmount;
-        if (counter.name === 'LBP') {
-            formattedAmount = Math.round(totalCounter).toLocaleString('en-US');
-        } else {
-            formattedAmount = totalCounter.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+        return amountBase / rate;
+    },
+
+    toBaseAmount(amountCounter) {
+        const counter = this.getCounterCurrency();
+        if (!counter) return amountCounter;
+        const rate = this.getExchangeRate();
+        if (this.currency.name === 'LBP' && counter.name === 'USD') {
+            return amountCounter * rate;
+        } else if (this.currency.name === 'USD' && counter.name === 'LBP') {
+            return amountCounter / rate;
         }
-        
-        if (counter.position === 'after') {
-            return `${formattedAmount} ${counter.symbol || (counter.name === 'LBP' ? 'L.L.' : counter.symbol)}`;
-        } else {
-            return `${counter.symbol || (counter.name === 'LBP' ? 'L.L.' : counter.symbol)} ${formattedAmount}`;
-        }
+        return amountCounter * rate;
+    },
+
+    formatCurrencyCustom(amount, currency) {
+        if (!currency) return amount ? amount.toString() : "0";
+        const decimals = currency.name === 'LBP' ? 0 : (currency.decimal_places !== undefined ? currency.decimal_places : 2);
+        const formattedAmount = (amount || 0).toLocaleString('en-US', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+        });
+        const symbol = currency.symbol || (currency.name === 'LBP' ? 'L.L.' : currency.name);
+        return currency.position === 'after'
+            ? `${formattedAmount} ${symbol}`
+            : `${symbol} ${formattedAmount}`;
+    },
+
+    formatCounterAmount(amountBase) {
+        const counter = this.getCounterCurrency();
+        if (!counter) return "";
+        const totalCounter = this.toCounterAmount(amountBase);
+        return this.formatCurrencyCustom(totalCounter, counter);
     }
 });

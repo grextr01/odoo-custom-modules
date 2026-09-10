@@ -25,20 +25,20 @@
 
                     <div class="border-bottom pb-2 mb-2">
                         <div class="d-flex align-items-center justify-content-between fs-3 fw-bold">
-                            <span>Cash (<t t-esc="props.counter_currency.symbol"/>)</span>
-                            <span t-esc="props.expected_cash_counter.toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                            <span>Cash (<t t-esc="props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : 'USD'"/>)</span>
+                            <span t-esc="(props.expected_cash_counter || 0).toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
                             <span>Opening</span>
-                            <span t-esc="(pos.session.opening_cash_counter || 0).toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                            <span t-esc="(pos.session.opening_cash_counter || 0).toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
                             <span>Counted</span>
-                            <span t-esc="env.utils.parseValidFloat(state.payments[props.default_cash_details.id].counted_counter || '0').toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                            <span t-esc="env.utils.parseValidFloat(state.payments[props.default_cash_details.id].counted_counter || '0').toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2" t-att-class="{'text-danger fw-bold': getDifferenceCounter() != 0}">
                             <span>Difference</span>
-                            <span t-esc="getDifferenceCounter().toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                            <span t-esc="getDifferenceCounter().toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
                         </div>
                     </div>
                 </div>

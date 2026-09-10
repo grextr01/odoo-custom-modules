@@ -54,7 +54,7 @@ patch(ClosePosPopup.prototype, {
             ? parseFloat(this.state.payments[paymentId].counted_counter)
             : 0;
         
-        const total = baseVal + counterVal / this.pos.getCounterRate();
+        const total = baseVal + this.pos.toBaseAmount(counterVal);
         this.state.payments[paymentId].counted = this.env.utils.formatCurrency(total, false);
     },
 

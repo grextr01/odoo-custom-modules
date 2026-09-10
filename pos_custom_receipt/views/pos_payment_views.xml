@@ -6,7 +6,8 @@
         <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='payment_ids']/list/field[@name='amount']" position="after">
-                <field name="amount_paid"/>
+                <field name="amount_paid_native"/>
+                <field name="amount_converted_base"/>
                 <field name="paid_currency_id"/>
                 <field name="exchange_rate"/>
                 <field name="is_lbp"/>

@@ -13,32 +13,44 @@ patch(PaymentScreen.prototype, {
             }
         }
 
-        // If the selected line is in the counter currency, convert the amount using the POS store exchange rate
         const selectedLine = this.selectedPaymentLine;
-        if (selectedLine && selectedLine.is_lbp && amount !== null && amount !== false) {
-            if (this.pos.showLbpDualCurrency) {
-                const exchangeRate = this.pos.getCounterRate();
-                amount = amount / exchangeRate;
+        if (selectedLine && amount !== null && amount !== false) {
+            if (selectedLine.is_lbp && this.pos.showLbpDualCurrency) {
+                // Keypad input is in Counter currency (e.g. $5.00 USD)
+                selectedLine.amount_paid_native = amount;
+                const baseAmount = this.pos.toBaseAmount(amount);
+                super.updateSelectedPaymentline(baseAmount);
+                selectedLine.update_currency_fields();
+                return;
+            } else {
+                // Keypad input is in Base currency (e.g. 450,000 LBP)
+                selectedLine.amount_paid_native = amount;
+                super.updateSelectedPaymentline(amount);
+                selectedLine.update_currency_fields();
+                return;
             }
         }
 
         super.updateSelectedPaymentline(amount);
     },
 
-    async addNewPaymentLineCounterCurrency(paymentMethod) {
-        const result = await this.addNewPaymentLine(paymentMethod);
-        if (result) {
-            const selectedLine = this.selectedPaymentLine;
-            if (selectedLine) {
-                selectedLine.update({ is_lbp: true });
-                this.numberBuffer.reset();
-                this.updateSelectedPaymentline();
-            }
+    async addNewPaymentLine(paymentMethod) {
+        const result = await super.addNewPaymentLine(paymentMethod);
+        const selectedLine = this.selectedPaymentLine;
+        if (selectedLine && this.pos.showLbpDualCurrency) {
+            const isCounter = !!paymentMethod.is_counter_currency;
+            selectedLine.update({ is_lbp: isCounter });
+            selectedLine.update_currency_fields();
         }
+        return result;
+    },
+
+    async addNewPaymentLineCounterCurrency(paymentMethod) {
+        return this.addNewPaymentLine(paymentMethod);
     },
 
     async addNewPaymentLineUSD(paymentMethod) {
-        return this.addNewPaymentLineCounterCurrency(paymentMethod);
+        return this.addNewPaymentLine(paymentMethod);
     },
 
     async validateOrder(isForceValidate) {
@@ -48,6 +60,7 @@ patch(PaymentScreen.prototype, {
                 const selectedLine = this.selectedPaymentLine || (this.paymentLines.length > 0 ? this.paymentLines[this.paymentLines.length - 1] : undefined);
                 if (selectedLine) {
                     selectedLine.set_amount(selectedLine.get_amount() + due);
+                    selectedLine.update_currency_fields();
                 }
             }
         }

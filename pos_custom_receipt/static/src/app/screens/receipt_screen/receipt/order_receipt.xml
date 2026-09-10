@@ -39,17 +39,41 @@
             </div>
         </xpath>
 
-        <!-- Custom Payment Lines display on receipt to show LBP amounts for LBP payments -->
+        <!-- Custom Payment Lines display on receipt to show native currency amounts -->
         <xpath expr="//div[contains(@class, 'paymentlines')]" position="replace">
             <div class="paymentlines text-start d-flex justify-content-between align-items-center mb-1" t-foreach="props.data.paymentlines" t-as="line" t-key="line_index">
                 <span>
                     <t t-esc="line.name" />
-                    <t t-if="line.is_lbp"> (<t t-esc="props.data.counter_currency_name"/>)</t>
                 </span>
                 <span class="pos-receipt-right-align text-end d-flex flex-column align-items-end">
-                    <span class="fw-bold"><t t-esc="props.formatCurrency(line.amount)"/></span>
-                    <span t-if="line.is_lbp and line.lbp_amount_formatted" class="text-muted" style="font-size: 0.8rem; font-weight: normal;">
-                        (<t t-esc="line.lbp_amount_formatted"/>)
+                    <span class="fw-bold">
+                        <t t-if="line.is_lbp and line.formatted_native_amount">
+                            <t t-esc="line.formatted_native_amount"/>
+                        </t>
+                        <t t-else="">
+                            <t t-esc="props.formatCurrency(line.amount)"/>
+                        </t>
+                    </span>
+                    <span t-if="props.data.show_lbp_dual_currency_block" class="text-muted" style="font-size: 0.8rem; font-weight: normal;">
+                        <t t-if="line.is_lbp">
+                            (<t t-esc="props.formatCurrency(line.amount)"/>)
+                        </t>
+                        <t t-elif="line.formatted_native_amount and line.formatted_native_amount !== props.formatCurrency(line.amount)">
+                            (<t t-esc="line.formatted_native_amount"/>)
+                        </t>
+                    </span>
+                </span>
+            </div>
+        </xpath>
+
+        <!-- Dual Currency Change Due on Receipt -->
+        <xpath expr="//div[contains(@class, 'receipt-change')]" position="replace">
+            <div t-if="props.data.show_change" class="pos-receipt-amount receipt-change d-flex justify-content-between align-items-center mb-1">
+                <span><t t-out="props.data.label_change"/></span>
+                <span class="pos-receipt-right-align text-end d-flex flex-column align-items-end">
+                    <span class="fw-bold" t-esc="props.formatCurrency(props.data.order_change)"/>
+                    <span t-if="props.data.show_lbp_dual_currency_block and props.data.order_change_counter_formatted" class="text-muted" style="font-size: 0.8rem; font-weight: normal;">
+                        (<t t-esc="props.data.order_change_counter_formatted"/>)
                     </span>
                 </span>
             </div>

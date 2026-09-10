@@ -14,6 +14,8 @@
             <xpath expr="//field[@name='cash_register_balance_end_real']" position="after">
                 <field name="closing_cash_base"/>
                 <field name="closing_cash_counter"/>
+                <field name="cash_difference_base"/>
+                <field name="cash_difference_counter"/>
             </xpath>
         </field>
     </record>
