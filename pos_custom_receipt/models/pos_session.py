@@ -31,17 +31,38 @@ class PosSession(models.Model):
             session.expected_cash_counter = session.opening_cash_counter + total_paid_counter - total_change_counter - outbound_counter
 
     def _get_counter_cash_account(self, currency, mode='pos'):
+        company = self.env.company
+        target_code = False
+        if mode == 'pos':
+            if currency.name == 'LBP':
+                target_code = '530001'
+            elif currency.name == 'USD':
+                target_code = '530002'
+        else:
+            if currency.name == 'USD':
+                target_code = '530005'
+            elif currency.name == 'LBP':
+                target_code = '530006'
+
+        if target_code:
+            account = self.env['account.account'].search([
+                ('code', '=', target_code),
+                ('company_ids', 'in', company.id)
+            ], limit=1)
+            if account:
+                return account
+
         name = f"Cash {currency.name} ({'POS' if mode == 'pos' else 'Main'})"
         account = self.env['account.account'].search([
             ('name', '=', name),
-            ('company_ids', 'in', self.env.company.id)
+            ('company_ids', 'in', company.id)
         ], limit=1)
         if not account:
             base_code = '53000'
             code = base_code
             for i in range(3, 100):
                 test_code = f"5300{i:02d}"
-                if not self.env['account.account'].search([('code', '=', test_code), ('company_ids', 'in', self.env.company.id)], limit=1):
+                if not self.env['account.account'].search([('code', '=', test_code), ('company_ids', 'in', company.id)], limit=1):
                     code = test_code
                     break
             account = self.env['account.account'].create({
@@ -49,7 +70,7 @@ class PosSession(models.Model):
                 'code': code,
                 'account_type': 'asset_cash',
                 'currency_id': currency.id,
-                'company_ids': [Command.link(self.env.company.id)],
+                'company_ids': [Command.link(company.id)],
             })
         return account
 

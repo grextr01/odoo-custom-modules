@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Point of Sale Settings View -->
+    <record id="res_config_settings_view_form_inherit_pos_lebanon" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.pos.lebanon</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_payment_section']" position="after">
+                <block title="Lebanon Multi-Currency POS Accounting" id="pos_lebanon_multicurrency_section">
+                    <setting string="Counter Currency" help="Secondary currency for dual-currency POS transactions (e.g. LBP or USD).">
+                        <field name="counter_currency_id"/>
+                    </setting>
+                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD).">
+                        <field name="counter_currency_rate"/>
+                    </setting>
+                    <setting string="Provision Multi-Currency POS Journals" help="Automatically create or update POS cash/digital journals, 5300xx liquidity accounts, and payment methods.">
+                        <div class="mt-2">
+                            <button name="action_provision_pos_currency_journals"
+                                    type="object"
+                                    string="Provision Multi-Currency POS Journals"
+                                    class="btn-primary"
+                                    icon="fa-cogs"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Accounting / Invoicing Settings View -->
+    <record id="res_config_settings_view_form_inherit_account_lebanon" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.account.lebanon</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='main_currency_setting_container']" position="after">
+                <block title="Lebanon Multi-Currency POS &amp; Cash Journals" id="account_lebanon_multicurrency_section">
+                    <setting string="Counter Currency" help="Secondary currency for dual-currency accounting (e.g. LBP or USD).">
+                        <field name="counter_currency_id"/>
+                    </setting>
+                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD).">
+                        <field name="counter_currency_rate"/>
+                    </setting>
+                    <setting string="Provision Multi-Currency POS Journals" help="Scaffold dual-currency journals (CSHL, CSHU, WSHL, WSHU, PETU, PETL), 5300xx liquidity accounts, and POS payment methods.">
+                        <div class="mt-2">
+                            <button name="action_provision_pos_currency_journals"
+                                    type="object"
+                                    string="Provision Multi-Currency POS Journals"
+                                    class="btn-primary"
+                                    icon="fa-cogs"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

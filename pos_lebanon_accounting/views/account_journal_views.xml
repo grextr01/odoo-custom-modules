@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_journal_form_inherit_pos_lebanon" model="ir.ui.view">
+        <field name="name">account.journal.form.inherit.pos.lebanon</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='advanced_settings']//group" position="inside">
+                <group string="Point of Sale &amp; Cash Management" invisible="type not in ('cash', 'bank')">
+                    <field name="is_pos_till"/>
+                    <field name="is_petty_cash"/>
+                    <field name="is_counter_currency" readonly="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

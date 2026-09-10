@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- POS Payment Method Form View -->
+    <record id="pos_payment_method_view_form_inherit_pos_lebanon" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.inherit.pos.lebanon</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='journal_id']" position="after">
+                <field name="payment_currency_id" options="{'no_create': True}" widget="badge"/>
+                <field name="is_counter_currency" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- POS Payment Method Tree / List View -->
+    <record id="pos_payment_method_view_tree_inherit_pos_lebanon" model="ir.ui.view">
+        <field name="name">pos.payment.method.list.inherit.pos.lebanon</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='journal_id']" position="after">
+                <field name="payment_currency_id" optional="show" widget="badge"/>
+                <field name="is_counter_currency" optional="show" widget="badge" decoration-info="is_counter_currency"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
