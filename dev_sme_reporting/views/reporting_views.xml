@@ -101,10 +101,19 @@
             <list string="Daily Profit &amp; Loss Report" create="false" edit="false" delete="false">
                 <field name="date"/>
                 <field name="name"/>
-                <field name="type"/>
-                <field name="income" sum="Total Income"/>
-                <field name="expense" sum="Total Expenses"/>
-                <field name="net_profit" sum="Total Net Profit"/>
+                <field name="partner_id" optional="show"/>
+                <field name="transaction_type" widget="badge" decoration-info="transaction_type == 'pos_sale'" decoration-success="transaction_type == 'inv_sale'" decoration-warning="transaction_type == 'vendor_bill'" decoration-danger="transaction_type == 'direct_expense'"/>
+                <field name="account_id" optional="hide"/>
+                <field name="journal_id" optional="hide"/>
+                <field name="income_display" sum="Total Income"/>
+                <field name="expense_display" sum="Total Expenses"/>
+                <field name="net_profit_display" sum="Total Net Profit" decoration-success="net_profit_display &gt; 0" decoration-danger="net_profit_display &lt; 0"/>
+                <field name="amount_base" optional="hide"/>
+                <field name="historical_rate" optional="hide"/>
+                <field name="amount_counter" optional="hide"/>
+                <field name="income_base" optional="hide"/>
+                <field name="expense_base" optional="hide"/>
+                <field name="net_profit_base" optional="hide"/>
             </list>
         </field>
     </record>
@@ -115,9 +124,10 @@
         <field name="arch" type="xml">
             <pivot string="Daily Profit &amp; Loss Analysis">
                 <field name="date" interval="day" type="row"/>
-                <field name="income" type="measure"/>
-                <field name="expense" type="measure"/>
-                <field name="net_profit" type="measure"/>
+                <field name="transaction_type" type="col"/>
+                <field name="income_display" type="measure"/>
+                <field name="expense_display" type="measure"/>
+                <field name="net_profit_display" type="measure"/>
             </pivot>
         </field>
     </record>
@@ -128,12 +138,27 @@
         <field name="arch" type="xml">
             <search string="Daily Profit &amp; Loss Search">
                 <field name="name"/>
-                <field name="type"/>
+                <field name="partner_id"/>
+                <field name="journal_id"/>
+                <field name="account_id"/>
+                <field name="transaction_type"/>
+                <separator/>
                 <filter string="Current Month" name="filter_current_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01')), ('date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Today" name="filter_today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="POS Orders" name="filter_pos_sale" domain="[('transaction_type', '=', 'pos_sale')]"/>
+                <filter string="Customer Invoices" name="filter_inv_sale" domain="[('transaction_type', '=', 'inv_sale')]"/>
+                <filter string="Vendor Purchases" name="filter_vendor_bill" domain="[('transaction_type', '=', 'vendor_bill')]"/>
+                <filter string="Operating Expenses" name="filter_direct_expense" domain="[('transaction_type', '=', 'direct_expense')]"/>
+                <separator/>
                 <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <filter string="Currency: LBP (Base)" name="filter_lbp" context="{'reporting_currency': 'LBP'}"/>
                 <group expand="1" string="Group By">
                     <filter string="Date" name="group_by_date" context="{'group_by': 'date'}"/>
-                    <filter string="Type" name="group_by_type" context="{'group_by': 'type'}"/>
+                    <filter string="Transaction Stream" name="group_by_stream" context="{'group_by': 'transaction_type'}"/>
+                    <filter string="Partner" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Account" name="group_by_account" context="{'group_by': 'account_id'}"/>
+                    <filter string="Journal" name="group_by_journal" context="{'group_by': 'journal_id'}"/>
                 </group>
             </search>
         </field>
