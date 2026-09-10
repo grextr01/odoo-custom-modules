@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="product_template_only_form_view_inherit_dual_currency" model="ir.ui.view">
+        <field name="name">product.template.product.form.inherit.dual.currency</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='list_price_uom']" position="after">
+                <field name="counter_currency_id" invisible="1"/>
+                <field name="currency_rate_applied" invisible="1"/>
+
+                <label for="input_price" string="Pricing Currency &amp; Input"/>
+                <div name="input_price_container" class="d-flex align-items-center gap-2">
+                    <field name="input_price" class="oe_inline" widget="monetary" options="{'currency_field': 'pricing_currency_id', 'field_digits': True}"/>
+                    <field name="pricing_currency_id" class="oe_inline" options="{'no_create': True, 'no_open': True}" style="width: 110px;"/>
+                </div>
+
+                <label for="counter_price" string="Counter Price (Dual)" invisible="not counter_currency_id"/>
+                <div name="counter_price_container" class="d-flex align-items-center gap-2" invisible="not counter_currency_id">
+                    <field name="counter_price" class="oe_inline" widget="monetary" options="{'currency_field': 'counter_currency_id', 'field_digits': True}"/>
+                    <span class="text-muted fst-italic">
+                        (Rate: <field name="currency_rate_applied" class="oe_inline"/>)
+                    </span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
