@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-inherit="point_of_sale.OpeningControlPopup" t-inherit-mode="extension">
+        <xpath expr="//div[contains(@class, 'opening-cash-section')]" position="replace">
+            <t t-if="pos.showLbpDualCurrency">
+                <div class="opening-cash-section mb-3 d-flex flex-column gap-3" t-if="this.cashMethodCount">
+                    <div>
+                        <label class="form-label">Opening cash (<t t-esc="pos.currency.symbol"/>)</label>
+                        <div t-att-class="{ 'w-50': !ui.isSmall }" class="cash-input-sub-section d-flex gap-1">
+                            <Input tModel="[state, 'openingCashBase']"
+                                isValid.bind="env.utils.isValidFloat"
+                                callback.bind="handleInputChange"
+                                autofocus="true"
+                                placeholder="'Base Balance Eg: 530000'"/>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">Opening cash (<t t-esc="pos.getCounterCurrency().symbol || pos.getCounterCurrency().name"/>)</label>
+                        <div t-att-class="{ 'w-50': !ui.isSmall }" class="cash-input-sub-section d-flex gap-1">
+                            <Input tModel="[state, 'openingCashCounter']"
+                                isValid.bind="env.utils.isValidFloat"
+                                callback.bind="handleInputChange"
+                                placeholder="'Counter Balance Eg: 50'"/>
+                        </div>
+                    </div>
+                    <div class="text-muted fs-5">
+                        Total: <span class="fw-bold" t-esc="state.openingCash"/>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="opening-cash-section mb-3" t-if="this.cashMethodCount">
+                    <label class="form-label">Opening cash</label>
+                    <div t-att-class="{ 'w-50': !ui.isSmall }" class="cash-input-sub-section d-flex gap-1">
+                        <Input tModel="[state, 'openingCash']"
+                            isValid.bind="env.utils.isValidFloat"
+                            callback.bind="handleInputChange"
+                            autofocus="true"
+                            placeholder.translate="Opening Balance Eg: 123"/>
+                        <div class="button icon btn btn-secondary btn-lg lh-lg" t-on-click="openDetailsPopup">
+                            <i class="fa fa-money" role="img" title="Open the money details popup"/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </t>
+</templates>

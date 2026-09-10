@@ -21,6 +21,7 @@ patch(PosPayment.prototype, {
         if (pos && pos.showLbpDualCurrency) {
             const counterCurrency = pos.getCounterCurrency();
             const exchangeRate = pos.getCounterRate();
+            const change = this.payment_method_id.type === 'cash' ? (this.pos_order_id.get_change() || 0) : 0;
             if (this.is_lbp && counterCurrency) {
                 const amountPaid = counterCurrency.name === 'LBP'
                     ? Math.round(this.amount * exchangeRate)
@@ -29,19 +30,35 @@ patch(PosPayment.prototype, {
                     amount_paid: amountPaid,
                     paid_currency_id: counterCurrency,
                     exchange_rate: exchangeRate,
+                    paid_amount_counter: amountPaid,
+                    paid_amount_base: 0,
+                    change_counter: 0,
+                    change_base: change,
+                    counter_currency_id: counterCurrency,
                 });
             } else {
                 this.update({
                     amount_paid: this.amount,
                     paid_currency_id: pos.currency,
                     exchange_rate: 1.0,
+                    paid_amount_counter: 0,
+                    paid_amount_base: this.amount,
+                    change_counter: 0,
+                    change_base: change,
+                    counter_currency_id: counterCurrency,
                 });
             }
         } else {
+            const change = this.payment_method_id.type === 'cash' ? (this.pos_order_id.get_change() || 0) : 0;
             this.update({
                 amount_paid: this.amount,
                 paid_currency_id: this.pos_order_id.currency,
                 exchange_rate: 1.0,
+                paid_amount_counter: 0,
+                paid_amount_base: this.amount,
+                change_counter: 0,
+                change_base: change,
+                counter_currency_id: null,
             });
         }
     },

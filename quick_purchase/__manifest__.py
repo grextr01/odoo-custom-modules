@@ -2,12 +2,18 @@
     'name': 'Quick Purchase for Small Business',
     'version': '1.0',
     'category': 'Purchase',
-    'summary': 'Single-click Purchase, Receipt, Billing, and Payment automation',
-    'depends': ['purchase', 'account', 'stock', 'barcodes', 'point_of_sale'],
+    'summary': 'Single-click Purchase, Receipt, Billing, Payment automation, and Cash Transfers',
+    'depends': ['purchase', 'account', 'stock', 'barcodes', 'point_of_sale', 'pos_custom_receipt'],
     'data': [
         'security/ir.model.access.csv',
         'views/quick_purchase_views.xml',
+        'views/quick_cash_transfer_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'quick_purchase/static/src/js/quick_purchase_fields.js',
+        ],
+    },
     'installable': True,
     'application': True,
 }

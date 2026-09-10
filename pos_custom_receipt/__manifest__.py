@@ -15,9 +15,12 @@ This module allows complete customization of Odoo 18 OWL-based Point of Sale rec
     'author': 'Antigravity',
     'depends': ['point_of_sale'],
     'data': [
+        'security/ir.model.access.csv',
         'views/pos_config_views.xml',
         'views/res_config_settings_views.xml',
         'views/pos_payment_views.xml',
+        'views/account_payment_register_views.xml',
+        'views/pos_session_views.xml',
     ],
     'installable': True,
     'assets': {

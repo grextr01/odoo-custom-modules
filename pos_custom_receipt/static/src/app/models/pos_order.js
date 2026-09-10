@@ -6,8 +6,23 @@ patch(PosOrder.prototype, {
         const newPaymentline = super.add_paymentline(...arguments);
         if (newPaymentline && this.config.show_lbp_dual_currency) {
             newPaymentline.set_amount(0);
+            newPaymentline.update({ is_lbp: !!payment_method.is_counter_currency });
         }
         return newPaymentline;
+    },
+
+    is_paid() {
+        const res = super.is_paid();
+        if (res) {
+            return true;
+        }
+        if (this.config.payment_tolerance) {
+            const due = this.get_due();
+            if (Math.abs(due) <= this.config.payment_tolerance) {
+                return true;
+            }
+        }
+        return false;
     },
 
     export_for_printing(baseUrl, headerData) {

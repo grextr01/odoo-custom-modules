@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_session_form_inherit" model="ir.ui.view">
+        <field name="name">pos.session.form.inherit</field>
+        <field name="model">pos.session</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_session_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='cash_register_balance_start']" position="after">
+                <field name="opening_cash_base"/>
+                <field name="opening_cash_counter"/>
+                <field name="expected_cash_base"/>
+                <field name="expected_cash_counter"/>
+            </xpath>
+            <xpath expr="//field[@name='cash_register_balance_end_real']" position="after">
+                <field name="closing_cash_base"/>
+                <field name="closing_cash_counter"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

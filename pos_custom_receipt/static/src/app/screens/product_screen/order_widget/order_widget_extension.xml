@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
     <t t-inherit="point_of_sale.OrderWidget" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('order-summary')]/div[hasclass('fs-2')]" position="after">
+        <xpath expr="//div[contains(@class, 'order-summary')]/div[contains(@class, 'fs-2')]" position="after">
             <div t-if="showLbpTotal" class="d-flex justify-content-between w-100 fs-3 text-success mt-1 border-top border-dotted pt-1">
                 <span>Total <t t-esc="pos.getCounterCurrency() ? pos.getCounterCurrency().name : 'LBP'"/></span>
                 <span class="total-lbp" t-esc="lbpTotalFormatted"/>

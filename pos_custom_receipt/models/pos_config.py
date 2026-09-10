@@ -25,22 +25,26 @@ class PosConfig(models.Model):
 
     counter_currency_id = fields.Many2one('res.currency', string='Counter Currency', help='Select a secondary currency to display dual pricing and enable dual-currency checkout.')
 
+    payment_tolerance = fields.Float(string='Payment Tolerance', default=0.0, help='Maximum allowed unpaid difference to validate the payment.')
+
     @api.model
     def _load_pos_data_fields(self, config_id):
         fields = super()._load_pos_data_fields(config_id)
-        if fields:
-            fields += [
-                'receipt_theme',
-                'receipt_primary_color',
-                'custom_receipt_logo',
-                'show_cashier_name',
-                'show_customer_name',
-                'show_discount_details',
-                'show_barcode',
-                'show_tax_details',
-                'show_lbp_dual_currency',
-                'counter_currency_id',
-            ]
+        if not fields:
+            fields = list(self._fields.keys())
+        fields += [
+            'receipt_theme',
+            'receipt_primary_color',
+            'custom_receipt_logo',
+            'show_cashier_name',
+            'show_customer_name',
+            'show_discount_details',
+            'show_barcode',
+            'show_tax_details',
+            'show_lbp_dual_currency',
+            'counter_currency_id',
+            'payment_tolerance',
+        ]
         return fields
 
 

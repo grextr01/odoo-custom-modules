@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_reclassify_wizard_form" model="ir.ui.view">
+        <field name="name">account.reclassify.wizard.form</field>
+        <field name="model">account.reclassify.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Force Update Account">
+                <group>
+                    <field name="account_id" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button string="Apply Update" name="action_apply_reclassify" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_account_reclassify_wizard_move" model="ir.actions.act_window">
+        <field name="name">Force Update Account</field>
+        <field name="res_model">account.reclassify.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_view_types">list,form</field>
+    </record>
+
+    <record id="action_account_reclassify_wizard_line" model="ir.actions.act_window">
+        <field name="name">Force Update Account</field>
+        <field name="res_model">account.reclassify.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="account.model_account_move_line"/>
+        <field name="binding_view_types">list,form</field>
+    </record>
+
+</odoo>

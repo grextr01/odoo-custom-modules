@@ -19,6 +19,9 @@
                     <setting string="Counter Currency" help="Select a secondary currency to display dual pricing and enable dual-currency checkout.">
                         <field name="pos_counter_currency_id" readonly="pos_has_active_session"/>
                     </setting>
+                    <setting string="Payment Tolerance" help="Allow validating payments if the unpaid difference is within this tolerance.">
+                        <field name="pos_payment_tolerance" readonly="pos_has_active_session"/>
+                    </setting>
                     <setting string="Receipt Content Visibility" help="Select what information is displayed on the ticket.">
                         <div class="content-group">
                             <div class="row">

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_move_line_tree_temp_fix" model="ir.ui.view">
+        <field name="name">account.move.line.tree.temp.fix</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='account_id']" position="attributes">
+                <attribute name="readonly">0</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_form_temp_fix" model="ir.ui.view">
+        <field name="name">account.move.form.temp.fix</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_reclassify_wizard" string="Force Update Account" type="object" class="btn-primary" invisible="0"/>
+            </xpath>
+
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning d-flex justify-content-between align-items-center m-0 mb-2 p-2" role="alert">
+                    <span><strong>Account Unlocker:</strong> Reclassify line accounts for this entry</span>
+                    <button name="action_open_reclassify_wizard" string="Force Update Account" type="object" class="btn btn-warning font-weight-bold"/>
+                </div>
+            </xpath>
+
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_reclassify_wizard" type="object" class="oe_stat_button" icon="fa-exchange">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Reclassify</span>
+                        <span class="o_stat_text">Account</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <xpath expr="//page[@name='aml_tab']" position="attributes">
+                <attribute name="groups"></attribute>
+                <attribute name="invisible">0</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='line_ids']" position="attributes">
+                <attribute name="readonly">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']//list//field[@name='account_id']" position="attributes">
+                <attribute name="readonly">0</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

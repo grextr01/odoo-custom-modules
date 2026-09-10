@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_quick_cash_transfer" model="ir.sequence">
+        <field name="name">Quick Cash Transfer</field>
+        <field name="code">quick.cash.transfer</field>
+        <field name="prefix">CT/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="view_quick_cash_transfer_tree" model="ir.ui.view">
+        <field name="name">quick.cash.transfer.tree</field>
+        <field name="model">quick.cash.transfer</field>
+        <field name="arch" type="xml">
+            <list string="Cash Transfers" decoration-muted="state == 'cancelled'" decoration-info="state == 'draft'" decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="src_account_id"/>
+                <field name="dest_account_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="journal_id"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'done'" decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quick_cash_transfer_form" model="ir.ui.view">
+        <field name="name">quick.cash.transfer.form</field>
+        <field name="model">quick.cash.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Cash Transfer">
+                <header>
+                    <button name="action_transfer_cash" string="Transfer Cash" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state == 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="src_account_id" readonly="state != 'draft'"/>
+                            <field name="dest_account_id" readonly="state != 'draft'"/>
+                            <field name="amount" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="journal_id" readonly="state != 'draft'"/>
+                            <field name="memo" readonly="state != 'draft'"/>
+                            <field name="move_id" invisible="not move_id"/>
+                            <field name="statement_line_id" invisible="not statement_line_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_quick_cash_transfer" model="ir.actions.act_window">
+        <field name="name">Cash Transfer</field>
+        <field name="res_model">quick.cash.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new cash transfer between accounts.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_quick_accounting_root" name="Accounting" parent="menu_quick_operations_root" sequence="30" groups="base.group_user"/>
+    <menuitem id="menu_quick_cash_transfer" name="Cash Transfer" parent="menu_quick_accounting_root" action="action_quick_cash_transfer" sequence="10" groups="base.group_user"/>
+</odoo>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
     <t t-inherit="point_of_sale.PaymentScreenDue" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('total')]" position="after">
+        <xpath expr="//div[contains(@class, 'total')]" position="after">
             <div t-if="pos.showLbpDualCurrency" class="total-lbp text-center text-success fs-4 mt-1 border-top border-dotted pt-1">
                 <t t-esc="pos.formatCounterAmount(currentOrder.getTotalDue())" />
             </div>
@@ -9,12 +9,12 @@
     </t>
 
     <t t-inherit="point_of_sale.PaymentScreenStatus" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('payment-status-remaining')]/span[hasclass('amount')]" position="after">
+        <xpath expr="//div[contains(@class, 'payment-status-remaining')]/span[contains(@class, 'amount')]" position="after">
             <div t-if="pos.showLbpDualCurrency" class="remaining-lbp fs-4 text-danger fw-normal text-end pe-5">
                 (<t t-esc="remainingLbpText"/>)
             </div>
         </xpath>
-        <xpath expr="//div[hasclass('payment-status-change')]/span[hasclass('amount')]" position="after">
+        <xpath expr="//div[contains(@class, 'payment-status-change')]/span[contains(@class, 'amount')]" position="after">
             <div t-if="pos.showLbpDualCurrency" class="change-lbp fs-4 text-success fw-normal text-end pe-5">
                 (<t t-esc="changeLbpText"/>)
             </div>
@@ -40,7 +40,7 @@
             <div t-if="pos.showLbpDualCurrency" class="d-flex align-items-center ms-2">
                 <button class="btn btn-outline-success btn-sm border-2 fw-bold px-2 py-1"
                     t-on-click.stop="() => this.toggleCurrency(line)">
-                    <t t-esc="line.is_lbp ? (pos.getCounterCurrency() ? pos.getCounterCurrency().symbol : 'L.L.') : pos.currency.symbol"/>
+                    <t t-esc="line.is_lbp ? (pos.getCounterCurrency() ? (pos.getCounterCurrency().symbol || pos.getCounterCurrency().name) : 'L.L.') : pos.currency.symbol"/>
                 </button>
             </div>
         </xpath>
@@ -57,6 +57,41 @@
                     <span><t t-esc="env.utils.formatCurrency(line.get_amount())" /></span>
                 </t>
             </div>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.PaymentScreenMethods" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach='payment_methods_from_config']/div[contains(@class, 'paymentmethod')]" position="replace">
+            <t t-if="pos.showLbpDualCurrency and paymentMethod.type === 'cash'">
+                <div class="d-flex gap-2 w-100 flex-fill">
+                    <div class="button paymentmethod btn btn-light btn-lg lh-lg flex-fill"
+                        t-att-class="{'opacity-50': this.pos.paymentTerminalInProgress and paymentMethod.use_payment_terminal}"
+                        t-on-click="() => this.addNewPaymentLine(paymentMethod)">
+                        <div class="payment-method-display d-flex align-items-center gap-2 text-wrap text-start lh-sm">
+                            <img class="payment-method-icon" t-att-src="paymentMethodImage(paymentMethod.id)" />
+                            <span class="payment-name"><t t-esc="pos.getPaymentMethodDisplayText(paymentMethod, currentOrder)"/> (<t t-esc="pos.currency ? (pos.currency.symbol || pos.currency.name) : '$'"/>)</span>
+                        </div>
+                    </div>
+                    <div class="button paymentmethod btn btn-light btn-lg lh-lg flex-fill"
+                        t-att-class="{'opacity-50': this.pos.paymentTerminalInProgress and paymentMethod.use_payment_terminal}"
+                        t-on-click="() => this.addNewPaymentLineCounterCurrency(paymentMethod)">
+                        <div class="payment-method-display d-flex align-items-center gap-2 text-wrap text-start lh-sm">
+                            <img class="payment-method-icon" t-att-src="paymentMethodImage(paymentMethod.id)" />
+                            <span class="payment-name"><t t-esc="pos.getPaymentMethodDisplayText(paymentMethod, currentOrder)"/> (<t t-esc="pos.getCounterCurrency() ? (pos.getCounterCurrency().symbol || pos.getCounterCurrency().name) : 'LBP'"/>)</span>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="button paymentmethod btn btn-light btn-lg lh-lg flex-fill"
+                    t-att-class="{'opacity-50': this.pos.paymentTerminalInProgress and paymentMethod.use_payment_terminal}"
+                    t-on-click="() => this.addNewPaymentLine(paymentMethod)">
+                    <div class="payment-method-display d-flex align-items-center gap-2 text-wrap text-start lh-sm">
+                        <img class="payment-method-icon" t-att-src="paymentMethodImage(paymentMethod.id)" />
+                        <span class="payment-name" t-esc="pos.getPaymentMethodDisplayText(paymentMethod, currentOrder)" />
+                    </div>
+                </div>
+            </t>
         </xpath>
     </t>
 </templates>

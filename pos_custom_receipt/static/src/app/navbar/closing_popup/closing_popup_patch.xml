@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-inherit="point_of_sale.ClosePosPopup" t-inherit-mode="extension">
+        <xpath expr="//div[@class='payment-methods-overview']/div[@t-if='pos.config.cash_control']" position="replace">
+            <t t-if="pos.showLbpDualCurrency">
+                <div class="w-100 mb-3">
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex align-items-center justify-content-between fs-3 fw-bold">
+                            <span>Cash (<t t-esc="pos.currency.symbol"/>)</span>
+                            <span t-esc="env.utils.formatCurrency(props.expected_cash_base)"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                            <span>Opening</span>
+                            <span t-esc="env.utils.formatCurrency(pos.session.opening_cash_base || 0)"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                            <span>Counted</span>
+                            <span t-esc="env.utils.formatCurrency(env.utils.parseValidFloat(state.payments[props.default_cash_details.id].counted_base || '0'))"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2" t-att-class="{'text-danger fw-bold': getDifferenceBase() != 0}">
+                            <span>Difference</span>
+                            <span t-esc="env.utils.formatCurrency(getDifferenceBase())"/>
+                        </div>
+                    </div>
+
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex align-items-center justify-content-between fs-3 fw-bold">
+                            <span>Cash (<t t-esc="props.counter_currency.symbol"/>)</span>
+                            <span t-esc="props.expected_cash_counter.toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                            <span>Opening</span>
+                            <span t-esc="(pos.session.opening_cash_counter || 0).toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                            <span>Counted</span>
+                            <span t-esc="env.utils.parseValidFloat(state.payments[props.default_cash_details.id].counted_counter || '0').toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2" t-att-class="{'text-danger fw-bold': getDifferenceCounter() != 0}">
+                            <span>Difference</span>
+                            <span t-esc="getDifferenceCounter().toLocaleString('en-US') + ' ' + props.counter_currency.symbol"/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="w-100 mb-3">
+                    <t t-set="diff" t-value="getDifference(props.default_cash_details.id)" />
+                    <t t-set="counted" t-value="state.payments[props.default_cash_details.id]?.counted || '0'" />
+                    <div class="d-flex align-items-center justify-content-between fs-3">
+                        <span t-esc="props.default_cash_details.name" />
+                        <span t-esc="env.utils.formatCurrency(props.default_cash_details.amount)" />
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                        <span>Opening</span>
+                        <span t-esc="env.utils.formatCurrency(props.default_cash_details.opening)" />
+                    </div>
+                    <div t-if="props.default_cash_details.payment_amount" class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                        <span>Payments in <t t-esc="props.default_cash_details.name"/></span>
+                        <span class="align-top" t-esc="env.utils.formatCurrency(Math.abs(props.default_cash_details.payment_amount))"/>
+                    </div>
+                    <t t-set="moveData" t-value="cashMoveData"/>
+                    <PaymentMethodBreakdown title.translate="Cash In / Out" total_amount="cashMoveData.total" transactions="cashMoveData.moves"/>
+                    <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
+                        <span>Counted</span>
+                        <span t-esc="env.utils.formatCurrency(env.utils.parseValidFloat(counted))" />
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2" t-att-class="{'text-danger fw-bold': diff}">
+                        <span>Difference</span>
+                        <span class="cash-difference" t-esc="env.utils.formatCurrency(diff)" />
+                    </div>
+                </div>
+            </t>
+        </xpath>
+
+        <xpath expr="//div[@t-if='pos.config.cash_control' and @class='mb-3']" position="replace">
+            <t t-if="pos.showLbpDualCurrency">
+                <div class="mb-3 d-flex flex-column gap-2">
+                    <div>
+                        <label class="form-label">Cash Count (<t t-esc="pos.currency.symbol"/>)</label>
+                        <Input tModel="[state.payments[props.default_cash_details.id], 'counted_base']"
+                            callback.bind="(value) => this.handleCashCountChange()"
+                            isValid.bind="env.utils.isValidFloat" class="'cash-input w-100'"/>
+                    </div>
+                    <div>
+                        <label class="form-label">Cash Count (<t t-esc="props.counter_currency.symbol"/>)</label>
+                        <Input tModel="[state.payments[props.default_cash_details.id], 'counted_counter']"
+                            callback.bind="(value) => this.handleCashCountChange()"
+                            isValid.bind="env.utils.isValidFloat" class="'cash-input w-100'"/>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="mb-3">
+                    <label class="form-label">Cash Count</label>
+                    <div class="d-flex w-100 gap-2 mt-1">
+                        <Input tModel="[state.payments[props.default_cash_details.id], 'counted']"
+                            callback.bind="(value) =>  this.setManualCashInput(value)"
+                            isValid.bind="env.utils.isValidFloat" class="'cash-input w-100'"/>
+                        <button class="icon fa fa-money btn btn-secondary" t-on-click="openDetailsPopup" />
+                        <button class="icon fa fa-clone btn btn-secondary" t-on-click="autoFillCashCount" />
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </t>
+</templates>

@@ -52,6 +52,22 @@ class VanSalesApi(models.AbstractModel):
                 invoice.action_post()
                 invoice_id = invoice.id
 
+                # Register cash payment
+                cash_journal = self.env['account.journal'].search([
+                    ('type', '=', 'cash'),
+                    ('company_id', '=', self.env.company.id)
+                ], limit=1)
+                if cash_journal:
+                    payment_register_wizard = self.env['account.payment.register'].with_context(
+                        active_model='account.move',
+                        active_ids=invoice.ids,
+                    ).create({
+                        'journal_id': cash_journal.id,
+                        'amount': invoice.amount_residual,
+                        'payment_date': fields.Date.context_today(self),
+                    })
+                    payment_register_wizard._create_payments()
+
             return {
                 'success': True,
                 'sale_order_id': sale_order.id,

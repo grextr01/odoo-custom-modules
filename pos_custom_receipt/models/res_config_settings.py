@@ -55,3 +55,8 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
         string='POS Counter Currency'
     )
+    pos_payment_tolerance = fields.Float(
+        related='pos_config_id.payment_tolerance',
+        readonly=False,
+        string='POS Payment Tolerance'
+    )

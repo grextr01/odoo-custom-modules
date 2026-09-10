@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dev_sme_daily_sales_report_sale_mgr,dev.sme.daily.sales.report manager,model_dev_sme_daily_sales_report,sales_team.group_sale_manager,1,0,0,0
+access_dev_sme_daily_sales_report_pos_mgr,dev.sme.daily.sales.report pos manager,model_dev_sme_daily_sales_report,point_of_sale.group_pos_manager,1,0,0,0
+access_dev_sme_daily_sales_report_acct_mgr,dev.sme.daily.sales.report account manager,model_dev_sme_daily_sales_report,account.group_account_manager,1,0,0,0
+access_dev_sme_register_report_sale_mgr,dev.sme.register.report manager,model_dev_sme_register_report,sales_team.group_sale_manager,1,0,0,0
+access_dev_sme_register_report_pos_mgr,dev.sme.register.report pos manager,model_dev_sme_register_report,point_of_sale.group_pos_manager,1,0,0,0
+access_dev_sme_register_report_acct_mgr,dev.sme.register.report account manager,model_dev_sme_register_report,account.group_account_manager,1,0,0,0
+access_dev_sme_accounting_report_sale_mgr,dev.sme.accounting.report manager,model_dev_sme_accounting_report,sales_team.group_sale_manager,1,0,0,0
+access_dev_sme_accounting_report_pos_mgr,dev.sme.accounting.report pos manager,model_dev_sme_accounting_report,point_of_sale.group_pos_manager,1,0,0,0
+access_dev_sme_accounting_report_acct_mgr,dev.sme.accounting.report account manager,model_dev_sme_accounting_report,account.group_account_manager,1,0,0,0
+access_dev_sme_stock_movement_report_sale_mgr,dev.sme.stock.movement.report manager,model_dev_sme_stock_movement_report,sales_team.group_sale_manager,1,0,0,0
+access_dev_sme_stock_movement_report_pos_mgr,dev.sme.stock.movement.report pos manager,model_dev_sme_stock_movement_report,point_of_sale.group_pos_manager,1,0,0,0
+access_dev_sme_stock_movement_report_acct_mgr,dev.sme.stock.movement.report account manager,model_dev_sme_stock_movement_report,account.group_account_manager,1,0,0,0
+access_dev_sme_account_balance_report_user,dev.sme.account.balance.report user,model_dev_sme_account_balance_report,base.group_user,1,0,0,0

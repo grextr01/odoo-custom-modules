@@ -17,11 +17,13 @@ patch(PaymentScreenPaymentLines.prototype, {
         if (!counter) return;
         const exchangeRate = this.pos.getCounterRate();
 
-        // Toggle state
-        line.is_lbp = !line.is_lbp;
+        // Toggle state using update
+        line.update({ is_lbp: !line.is_lbp });
 
         // Update the buffer and trigger re-evaluation
-        if (line.is_lbp) {
+        if (line.get_amount() === 0) {
+            this.numberBuffer.reset();
+        } else if (line.is_lbp) {
             const counterAmount = counter.name === 'LBP' 
                 ? Math.round(line.get_amount() * exchangeRate)
                 : Number((line.get_amount() * exchangeRate).toFixed(2));

@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_dev_sme_daily_sales_report_pivot" model="ir.ui.view">
+        <field name="name">dev.sme.daily.sales.report.pivot</field>
+        <field name="model">dev.sme.daily.sales.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Daily Sales Analysis">
+                <field name="date" interval="day" type="row"/>
+                <field name="quantity" type="measure"/>
+                <field name="price_total" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="net_profit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_daily_sales_report_search" model="ir.ui.view">
+        <field name="name">dev.sme.daily.sales.report.search</field>
+        <field name="model">dev.sme.daily.sales.report</field>
+        <field name="arch" type="xml">
+            <search string="Daily Sales Search">
+                <field name="product_id"/>
+                <field name="categ_id"/>
+                <field name="config_id"/>
+                <filter string="Current Month" name="filter_current_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01')), ('date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <group expand="1" string="Group By">
+                    <filter string="Point of Sale" name="group_by_config" context="{'group_by': 'config_id'}"/>
+                    <filter string="Product" name="group_by_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Category" name="group_by_category" context="{'group_by': 'categ_id'}"/>
+                    <filter string="Date" name="group_by_date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dev_sme_daily_sales_report" model="ir.actions.act_window">
+        <field name="name">Daily Sales</field>
+        <field name="res_model">dev.sme.daily.sales.report</field>
+        <field name="view_mode">pivot,search</field>
+        <field name="context">{'search_default_filter_current_month': 1}</field>
+    </record>
+
+    <record id="view_dev_sme_register_report_tree" model="ir.ui.view">
+        <field name="name">dev.sme.register.report.tree</field>
+        <field name="model">dev.sme.register.report</field>
+        <field name="arch" type="xml">
+            <list string="Register Session Report" create="false" edit="false" delete="false">
+                <field name="session_id"/>
+                <field name="cashier_id"/>
+                <field name="starting_balance" sum="Average Starting Balance"/>
+                <field name="theoretical_balance" sum="Average Theoretical Balance"/>
+                <field name="ending_balance" sum="Average Ending Balance"/>
+                <field name="total_sales" sum="Total Sales"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_register_report_pivot" model="ir.ui.view">
+        <field name="name">dev.sme.register.report.pivot</field>
+        <field name="model">dev.sme.register.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Register Session Analysis">
+                <field name="session_id" type="row"/>
+                <field name="cashier_id" type="row"/>
+                <field name="order_id" type="row"/>
+                <field name="total_sales" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_register_report_search" model="ir.ui.view">
+        <field name="name">dev.sme.register.report.search</field>
+        <field name="model">dev.sme.register.report</field>
+        <field name="arch" type="xml">
+            <search string="Register Session Search">
+                <field name="session_id"/>
+                <field name="cashier_id"/>
+                <filter string="Today" name="filter_today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <group expand="1" string="Group By">
+                    <filter string="Session" name="group_by_session" context="{'group_by': 'session_id'}"/>
+                    <filter string="Cashier" name="group_by_cashier" context="{'group_by': 'cashier_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dev_sme_register_report" model="ir.actions.act_window">
+        <field name="name">Register Session</field>
+        <field name="res_model">dev.sme.register.report</field>
+        <field name="view_mode">list,pivot,search</field>
+        <field name="context">{'search_default_filter_today': 1, 'search_default_group_by_session': 1, 'search_default_group_by_cashier': 1}</field>
+    </record>
+
+    <record id="view_dev_sme_accounting_report_list" model="ir.ui.view">
+        <field name="name">dev.sme.accounting.report.list</field>
+        <field name="model">dev.sme.accounting.report</field>
+        <field name="arch" type="xml">
+            <list string="Daily Profit &amp; Loss Report" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="type"/>
+                <field name="income" sum="Total Income"/>
+                <field name="expense" sum="Total Expenses"/>
+                <field name="net_profit" sum="Total Net Profit"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_accounting_report_pivot" model="ir.ui.view">
+        <field name="name">dev.sme.accounting.report.pivot</field>
+        <field name="model">dev.sme.accounting.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Daily Profit &amp; Loss Analysis">
+                <field name="date" interval="day" type="row"/>
+                <field name="income" type="measure"/>
+                <field name="expense" type="measure"/>
+                <field name="net_profit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_accounting_report_search" model="ir.ui.view">
+        <field name="name">dev.sme.accounting.report.search</field>
+        <field name="model">dev.sme.accounting.report</field>
+        <field name="arch" type="xml">
+            <search string="Daily Profit &amp; Loss Search">
+                <field name="name"/>
+                <field name="type"/>
+                <filter string="Current Month" name="filter_current_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01')), ('date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <group expand="1" string="Group By">
+                    <filter string="Date" name="group_by_date" context="{'group_by': 'date'}"/>
+                    <filter string="Type" name="group_by_type" context="{'group_by': 'type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dev_sme_accounting_report" model="ir.actions.act_window">
+        <field name="name">Daily Profit &amp; Loss</field>
+        <field name="res_model">dev.sme.accounting.report</field>
+        <field name="view_mode">pivot,list,search</field>
+        <field name="context">{'search_default_filter_current_month': 1}</field>
+    </record>
+
+    <record id="view_dev_sme_stock_movement_report_list" model="ir.ui.view">
+        <field name="name">dev.sme.stock.movement.report.list</field>
+        <field name="model">dev.sme.stock.movement.report</field>
+        <field name="arch" type="xml">
+            <list string="Stock Movement Report" create="false" edit="false" delete="false">
+                <field name="product_id"/>
+                <field name="date"/>
+                <field name="qty_in" sum="Total In"/>
+                <field name="qty_out" sum="Total Out"/>
+                <field name="qty_current" sum="Total Current" decoration-danger="qty_current &lt; 5"/>
+                <field name="total_cost" sum="Total Cost"/>
+                <field name="total_selling" sum="Total Selling Price"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_stock_movement_report_pivot" model="ir.ui.view">
+        <field name="name">dev.sme.stock.movement.report.pivot</field>
+        <field name="model">dev.sme.stock.movement.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Stock Movement Analysis">
+                <field name="product_id" type="row"/>
+                <field name="qty_in" type="measure"/>
+                <field name="qty_out" type="measure"/>
+                <field name="qty_current" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="total_selling" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_stock_movement_report_search" model="ir.ui.view">
+        <field name="name">dev.sme.stock.movement.report.search</field>
+        <field name="model">dev.sme.stock.movement.report</field>
+        <field name="arch" type="xml">
+            <search string="Stock Movement Search">
+                <field name="product_id"/>
+                <filter string="Current Month" name="filter_current_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01')), ('date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Low Stock" name="filter_low_stock" domain="[('qty_current', '&lt;', 5)]"/>
+                <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <group expand="1" string="Group By">
+                    <filter string="Product" name="group_by_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Date" name="group_by_date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dev_sme_stock_movement_report" model="ir.actions.act_window">
+        <field name="name">Stock Movement</field>
+        <field name="res_model">dev.sme.stock.movement.report</field>
+        <field name="view_mode">pivot,list,search</field>
+        <field name="context">{'search_default_filter_current_month': 1}</field>
+    </record>
+
+    <record id="view_dev_sme_account_balance_report_list" model="ir.ui.view">
+        <field name="name">dev.sme.account.balance.report.list</field>
+        <field name="model">dev.sme.account.balance.report</field>
+        <field name="arch" type="xml">
+            <list string="Account Balances Report" create="false" edit="false" delete="false">
+                <field name="code"/>
+                <field name="account_id"/>
+                <field name="account_type"/>
+                <field name="debit" sum="Total Debit"/>
+                <field name="credit" sum="Total Credit"/>
+                <field name="balance" sum="Total Balance"/>
+                <button name="action_view_journal_items" type="object" string="View Transactions" icon="fa-list" class="btn-sm btn-outline-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_account_balance_report_pivot" model="ir.ui.view">
+        <field name="name">dev.sme.account.balance.report.pivot</field>
+        <field name="model">dev.sme.account.balance.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Account Balances Analysis">
+                <field name="account_type" type="row"/>
+                <field name="account_id" type="row"/>
+                <field name="balance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_dev_sme_account_balance_report_search" model="ir.ui.view">
+        <field name="name">dev.sme.account.balance.report.search</field>
+        <field name="model">dev.sme.account.balance.report</field>
+        <field name="arch" type="xml">
+            <search string="Account Balances Search">
+                <field name="code"/>
+                <field name="account_id"/>
+                <field name="account_type"/>
+                <filter string="Cash &amp; Bank Accounts" name="filter_cash_bank" domain="[('account_type', '=', 'asset_cash')]"/>
+                <filter string="Currency: USD" name="filter_usd" context="{'reporting_currency': 'USD'}"/>
+                <group expand="1" string="Group By">
+                    <filter string="Account Type" name="group_by_account_type" context="{'group_by': 'account_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dev_sme_account_balance_report" model="ir.actions.act_window">
+        <field name="name">Account Balances</field>
+        <field name="res_model">dev.sme.account.balance.report</field>
+        <field name="view_mode">list,pivot,search</field>
+        <field name="context">{'search_default_filter_cash_bank': 1}</field>
+    </record>
+
+    <menuitem id="menu_sme_reporting_root" name="Reporting" web_icon="dev_sme_reporting,static/description/icon.png"/>
+
+    <menuitem id="menu_sme_reporting_sales_cat" name="Sales &amp; Retail Operations" parent="menu_sme_reporting_root" sequence="10"/>
+
+    <menuitem id="menu_sme_daily_sales_report" name="Daily Sales" parent="menu_sme_reporting_sales_cat" action="action_dev_sme_daily_sales_report" sequence="10"/>
+
+    <menuitem id="menu_sme_register_report" name="Register" parent="menu_sme_reporting_sales_cat" action="action_dev_sme_register_report" sequence="20"/>
+
+    <menuitem id="menu_sme_stock_movement_report" name="Stock Movement" parent="menu_sme_reporting_sales_cat" action="action_dev_sme_stock_movement_report" sequence="30"/>
+
+    <menuitem id="menu_sme_reporting_accounting_cat" name="Accounting" parent="menu_sme_reporting_root" sequence="20"/>
+
+    <menuitem id="menu_sme_daily_profit_loss" name="Daily Profit &amp; Loss" parent="menu_sme_reporting_accounting_cat" action="action_dev_sme_accounting_report" sequence="10"/>
+
+    <menuitem id="menu_sme_account_balances" name="Account Balances" parent="menu_sme_reporting_accounting_cat" action="action_dev_sme_account_balance_report" sequence="20"/>
+
+</odoo>

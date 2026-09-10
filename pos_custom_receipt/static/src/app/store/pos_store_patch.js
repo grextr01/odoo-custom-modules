@@ -2,6 +2,13 @@ import { PosStore } from "@point_of_sale/app/store/pos_store";
 import { patch } from "@web/core/utils/patch";
 
 patch(PosStore.prototype, {
+    async setup() {
+        await super.setup(...arguments);
+        if (this.config) {
+            this.config.pos = this;
+        }
+    },
+
     get showLbpDualCurrency() {
         if (!this.config?.show_lbp_dual_currency) {
             return false;

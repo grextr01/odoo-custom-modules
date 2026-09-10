@@ -1,3 +1,4 @@
+import odoo
 from odoo import http, fields
 from odoo.http import request
 from datetime import datetime
@@ -7,9 +8,32 @@ _logger = logging.getLogger(__name__)
 
 class VanSalesMobileAPI(http.Controller):
 
+    # Made db parameter optional (defaulting to None) and accepted kwargs for forward compatibility
     @http.route('/api/van_sales/login', type='json', auth='none', methods=['POST'], csrf=False)
-    def mobile_login(self, db, login, password):
+    def mobile_login(self, login, password, db=None, **kw):
         try:
+            # If db is not passed, resolve it automatically from request or config
+            if not db:
+                db = request.db or odoo.tools.config.get('db_name')
+            # Fallback to listing database options if still unresolved
+            if not db:
+                import odoo.service.db
+                try:
+                    dbs = odoo.service.db.list_dbs()
+                    if len(dbs) == 1:
+                        db = dbs[0]
+                    elif 'tersgoodstest' in dbs:
+                        db = 'tersgoodstest'
+                    elif dbs:
+                        db = dbs[0]
+                except Exception:
+                    pass
+            
+            if not db:
+                return {'success': False, 'error': 'Database could not be resolved'}
+            
+            request.future_response.set_cookie('db', db)
+
             credential = {'login': login, 'password': password, 'type': 'password'}
             request.session.authenticate(db, credential)
             uid = request.session.uid
@@ -20,13 +44,17 @@ class VanSalesMobileAPI(http.Controller):
             user = request.env['res.users'].sudo().browse(uid)
             company = user.company_id
 
+            # Return company name and currency code at both root and config levels
             return {
                 'success': True,
                 'session_id': request.session.sid,
                 'user': {'uid': user.id, 'name': user.name},
+                'company_name': company.name,
+                'main_currency': company.currency_id.name,
                 'config': {
                     'company_name': company.name,
                     'currency_id': company.currency_id.id,
+                    'currency_name': company.currency_id.name,
                     'currency_symbol': company.currency_id.symbol,
                 }
             }
@@ -108,7 +136,7 @@ class VanSalesMobileAPI(http.Controller):
     @http.route('/api/van_sales/sync/invoices', type='json', auth='user', methods=['POST'], csrf=False)
     def sync_invoices(self, last_sync_date=False):
         try:
-            domain = [('move_type', '=', 'out_invoice'), ('state', '=', 'posted'), ('payment_state', 'in', ['not_paid', 'partial'])]
+            domain = [('move_type', '=', 'out_invoice'), ('state', '=', 'posted')]
             if last_sync_date and isinstance(last_sync_date, str):
                 domain.append(('write_date', '>=', last_sync_date))
                 
@@ -188,6 +216,13 @@ class VanSalesMobileAPI(http.Controller):
         for pay in payments:
             try:
                 with request.env.cr.savepoint():
+                    uuid = pay.get('mobile_uuid')
+                    if uuid:
+                        existing = request.env['account.payment'].search([('memo', '=', f"Mobile Cash Payment: {uuid}")], limit=1)
+                        if existing:
+                            results.append({'mobile_uuid': uuid, 'status': 'success'})
+                            continue
+
                     raw_amount = pay.get('amount') or pay.get('amount_paid')
                     total_amount = float(raw_amount or 0.0)
                     if total_amount <= 0: continue
@@ -204,7 +239,7 @@ class VanSalesMobileAPI(http.Controller):
                         'amount': total_amount,
                         'date': fields.Date.today(),
                         'journal_id': request.env['account.journal'].search([('type', '=', 'cash')], limit=1).id,
-                        'memo': f"Mobile Cash Payment: {pay.get('mobile_uuid')}",
+                        'memo': f"Mobile Cash Payment: {uuid}",
                     })
                     payment.action_post()
 
