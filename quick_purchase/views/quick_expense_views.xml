@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_quick_expense" model="ir.sequence">
+        <field name="name">Quick Expense</field>
+        <field name="code">quick.expense</field>
+        <field name="prefix">EXP/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="view_quick_expense_form" model="ir.ui.view">
+        <field name="name">quick.expense.form</field>
+        <field name="model">quick.expense</field>
+        <field name="arch" type="xml">
+            <form string="Quick Expense">
+                <header>
+                    <button name="action_post_expense" string="Confirm &amp; Post Expense" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'posted'"/>
+                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,posted"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Posted" bg_color="text-bg-success" invisible="state != 'posted'"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="description" placeholder="e.g. Generator Subscription - Sept 2026" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="beneficiary_partner_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="expense_account_id" readonly="state != 'draft'"/>
+                            <field name="journal_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="total_amount" widget="monetary" options="{'currency_field': 'expense_currency_id'}" readonly="state != 'draft'"/>
+                            <field name="expense_currency_id" options="{'no_create': True, 'no_open': True}" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="counter_currency_id" invisible="1"/>
+                            <field name="exchange_rate" invisible="expense_currency_id == currency_id" readonly="state != 'draft'"/>
+                            <field name="total_amount_counter" string="Total (USD)" invisible="not counter_currency_id"/>
+                            <field name="move_id" invisible="state == 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payment Allocations" name="payment_allocations">
+                            <field name="payment_line_ids" readonly="state == 'posted'">
+                                <list editable="bottom">
+                                    <field name="journal_id"/>
+                                    <field name="payment_currency_id"/>
+                                    <field name="amount"/>
+                                    <field name="exchange_rate"/>
+                                    <field name="converted_amount" sum="Total Converted"/>
+                                    <field name="pos_session_id" readonly="1" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group col="6" class="oe_nosheet oe_clear">
+                        <group class="oe_subtotal_footer oe_right">
+                            <field name="total_amount" string="Total Expense"/>
+                            <field name="total_paid_converted" string="Total Allocated Payments"/>
+                            <field name="amount_residual" string="Remaining Balance"
+                                   decoration-danger="amount_residual &gt; 0"
+                                   decoration-success="amount_residual == 0"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quick_expense_list" model="ir.ui.view">
+        <field name="name">quick.expense.list</field>
+        <field name="model">quick.expense</field>
+        <field name="arch" type="xml">
+            <list string="Quick Expenses">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="expense_account_id"/>
+                <field name="beneficiary_partner_id"/>
+                <field name="total_amount" sum="Total Amount"/>
+                <field name="expense_currency_id" optional="show"/>
+                <field name="total_amount_counter" sum="Total USD" optional="show"/>
+                <field name="total_paid_converted" sum="Allocated Total" optional="show"/>
+                <field name="amount_residual" optional="show" decoration-danger="amount_residual &gt; 0" decoration-success="amount_residual == 0"/>
+                <field name="move_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'posted'" decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quick_expense_search" model="ir.ui.view">
+        <field name="name">quick.expense.search</field>
+        <field name="model">quick.expense</field>
+        <field name="arch" type="xml">
+            <search string="Search Quick Expenses">
+                <field name="name"/>
+                <field name="description"/>
+                <field name="expense_account_id"/>
+                <field name="beneficiary_partner_id"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Posted" name="posted" domain="[('state', '=', 'posted')]"/>
+                <separator/>
+                <filter string="Today" name="today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Expense Account" name="group_account" context="{'group_by': 'expense_account_id'}"/>
+                    <filter string="Beneficiary" name="group_beneficiary" context="{'group_by': 'beneficiary_partner_id'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'date'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quick_expense" model="ir.actions.act_window">
+        <field name="name">Quick Expenses</field>
+        <field name="res_model">quick.expense</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quick_expense_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Record a new operating expense with split payment allocations.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menuitem in Quick Operations -->
+    <menuitem id="menu_quick_expense" name="Quick Expenses" parent="menu_quick_operations_root" action="action_quick_expense" sequence="15"/>
+
+    <!-- Menuitem shortcut in Accounting > Vendors -->
+    <menuitem id="menu_quick_expense_accounting" name="Quick Expenses" parent="account.menu_finance_payables" action="action_quick_expense" sequence="25"/>
+
+    <!-- Menuitem shortcut in Point of Sale > Orders -->
+    <menuitem id="menu_quick_expense_pos" name="Quick Expenses" parent="point_of_sale.menu_point_of_sale" action="action_quick_expense" sequence="35"/>
+</odoo>

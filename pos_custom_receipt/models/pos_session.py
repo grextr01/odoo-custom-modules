@@ -47,8 +47,15 @@ class PosSession(models.Model):
                 ('payment_type', '=', 'outbound'),
                 ('state', 'in', ('posted', 'paid'))
             ])
-            outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
-            outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount'))
+            expense_lines = self.env['quick.expense.payment.line'].search([
+                ('pos_session_id', '=', session.id),
+                ('expense_id.state', '=', 'posted')
+            ]) if 'quick.expense.payment.line' in self.env else self.env['account.move.line']
+
+            outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount')) + \
+                            sum(expense_lines.filtered(lambda l: l.payment_currency_id == session.company_id.currency_id).mapped('amount'))
+            outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) + \
+                               sum(expense_lines.filtered(lambda l: l.payment_currency_id == counter_currency).mapped('amount'))
 
             session.expected_cash_base = session.opening_cash_base + total_paid_base - total_change_base - outbound_base
             session.expected_cash_counter = session.opening_cash_counter + total_paid_counter - total_change_counter - outbound_counter
@@ -280,8 +287,15 @@ class PosSession(models.Model):
             ('payment_type', '=', 'outbound'),
             ('state', 'in', ('posted', 'paid'))
         ])
-        outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
-        outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) if counter_currency else 0.0
+        expense_lines = self.env['quick.expense.payment.line'].search([
+            ('pos_session_id', '=', session.id),
+            ('expense_id.state', '=', 'posted')
+        ]) if 'quick.expense.payment.line' in self.env else self.env['account.move.line']
+
+        outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount')) + \
+                        sum(expense_lines.filtered(lambda l: l.payment_currency_id == session.company_id.currency_id).mapped('amount'))
+        outbound_counter = (sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) + \
+                           sum(expense_lines.filtered(lambda l: l.payment_currency_id == counter_currency).mapped('amount'))) if counter_currency else 0.0
         res.update({
             'outbound_cash_base': outbound_base,
             'outbound_cash_counter': outbound_counter,

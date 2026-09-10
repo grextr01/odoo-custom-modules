@@ -444,7 +444,12 @@ class PosSession(models.Model):
                 ('state', 'in', ('posted', 'paid')),
                 ('currency_id', '=', session.company_id.currency_id)
             ])
-            session.cash_register_balance_end -= sum(payments.mapped('amount'))
+            expense_lines = self.env['quick.expense.payment.line'].search([
+                ('pos_session_id', '=', session.id),
+                ('expense_id.state', '=', 'posted'),
+                ('payment_currency_id', '=', session.company_id.currency_id)
+            ])
+            session.cash_register_balance_end -= (sum(payments.mapped('amount')) + sum(expense_lines.mapped('amount')))
             session.cash_register_difference = session.cash_register_balance_end_real - session.cash_register_balance_end
 
     def get_closing_control_data(self):
@@ -456,19 +461,35 @@ class PosSession(models.Model):
             ('payment_type', '=', 'outbound'),
             ('state', 'in', ('posted', 'paid'))
         ])
-        outbound_base = sum(payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
-        outbound_counter = sum(payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) if counter_currency else 0.0
+        expense_lines = self.env['quick.expense.payment.line'].search([
+            ('pos_session_id', '=', session.id),
+            ('expense_id.state', '=', 'posted')
+        ])
+        outbound_base = sum(payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount')) + \
+                        sum(expense_lines.filtered(lambda l: l.payment_currency_id == session.company_id.currency_id).mapped('amount'))
+        outbound_counter = (sum(payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) + \
+                           sum(expense_lines.filtered(lambda l: l.payment_currency_id == counter_currency).mapped('amount'))) if counter_currency else 0.0
 
         res['outbound_cash_base'] = outbound_base
         res['outbound_cash_counter'] = outbound_counter
-        res['outbound_payments'] = [{
-            'id': p.id,
+        all_outbound = [{
+            'id': f"pay_{p.id}",
             'name': p.memo or p.name or 'Vendor Payment',
             'amount': p.amount,
             'currency': p.currency_id.name,
             'currency_symbol': p.currency_id.symbol or p.currency_id.name,
             'is_counter': (p.currency_id == counter_currency),
         } for p in payments]
+        for el in expense_lines:
+            all_outbound.append({
+                'id': f"exp_{el.id}",
+                'name': f"Expense: {el.expense_id.description or el.expense_id.name}",
+                'amount': el.amount,
+                'currency': el.payment_currency_id.name,
+                'currency_symbol': el.payment_currency_id.symbol or el.payment_currency_id.name,
+                'is_counter': (el.payment_currency_id == counter_currency),
+            })
+        res['outbound_payments'] = all_outbound
 
         if 'default_cash_details' in res and res['default_cash_details']:
             res['default_cash_details']['amount'] -= outbound_base
@@ -478,6 +499,11 @@ class PosSession(models.Model):
                 res['default_cash_details']['moves'].append({
                     'name': p.memo or p.name or 'Vendor Bill Payment',
                     'amount': -p.amount
+                })
+            for el in expense_lines.filtered(lambda l: l.payment_currency_id == session.company_id.currency_id):
+                res['default_cash_details']['moves'].append({
+                    'name': f"Expense: {el.expense_id.description or el.expense_id.name}",
+                    'amount': -el.amount
                 })
         return res
 

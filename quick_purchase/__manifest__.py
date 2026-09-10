@@ -8,6 +8,7 @@
         'security/ir.model.access.csv',
         'views/quick_purchase_views.xml',
         'views/quick_cash_transfer_views.xml',
+        'views/quick_expense_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
