@@ -48,6 +48,9 @@
                                     <field name="qty"/>
                                     <field name="product_uom_id"/>
                                     <field name="price_unit"/>
+                                    <field name="counter_currency_id" column_invisible="1"/>
+                                    <field name="product_list_price" string="Sales Price" optional="show"/>
+                                    <field name="product_counter_price" string="Sales Price (USD)" optional="show"/>
                                     <field name="taxes_id" widget="many2many_tags" optional="show"/>
                                     <field name="should_update_cost" column_invisible="1"/>
                                     <field name="price_subtotal" sum="Untaxed Total"/>
@@ -62,6 +65,8 @@
                             <field name="amount_untaxed"/>
                             <field name="amount_tax"/>
                             <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                            <field name="counter_currency_id" invisible="1"/>
+                            <field name="amount_total_counter" string="Total (USD)" invisible="not counter_currency_id"/>
                         </group>
                     </group>
                 </sheet>
@@ -81,6 +86,7 @@
                 <field name="amount_untaxed" sum="Untaxed Total" optional="hide"/>
                 <field name="amount_tax" sum="Tax Total" optional="hide"/>
                 <field name="amount_total" sum="Total"/>
+                <field name="amount_total_counter" sum="Total (USD)" optional="show"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'confirmed'" decoration-success="state == 'done'" decoration-danger="state == 'cancelled'"/>
             </list>
         </field>
@@ -121,8 +127,27 @@
                             <field name="uom_po_id" string="Purchase Unit"/>
                         </group>
                         <group>
-                            <field name="list_price" string="Sales Price"/>
-                            <field name="standard_price" string="Cost"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="counter_currency_id" invisible="1"/>
+                            <field name="currency_rate_applied" invisible="1"/>
+
+                            <label for="input_price" string="Pricing Currency &amp; Input"/>
+                            <div name="input_price_container" class="d-flex align-items-center gap-2">
+                                <field name="input_price" class="oe_inline" widget="monetary" options="{'currency_field': 'pricing_currency_id', 'field_digits': True}"/>
+                                <field name="pricing_currency_id" class="oe_inline" options="{'no_create': True, 'no_open': True}" style="width: 110px;"/>
+                            </div>
+
+                            <field name="list_price" string="Sales Price (Base)" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+
+                            <label for="counter_price" string="Counter Price (Dual)" invisible="not counter_currency_id"/>
+                            <div name="counter_price_container" class="d-flex align-items-center gap-2" invisible="not counter_currency_id">
+                                <field name="counter_price" class="oe_inline" widget="monetary" options="{'currency_field': 'counter_currency_id', 'field_digits': True}"/>
+                                <span class="text-muted fst-italic">
+                                    (Rate: <field name="currency_rate_applied" class="oe_inline"/>)
+                                </span>
+                            </div>
+
+                            <field name="standard_price" string="Cost" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="sale_ok" string="Can be Sold"/>
                             <field name="purchase_ok" string="Can be Purchased"/>
                             <field name="available_in_pos" string="Available in POS"/>

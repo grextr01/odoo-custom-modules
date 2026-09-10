@@ -49,9 +49,12 @@ class QuickPurchase(models.Model):
     ], string='State', default='draft', required=True, readonly=True)
     purchase_id = fields.Many2one('purchase.order', string='Purchase Order', readonly=True)
     bill_id = fields.Many2one('account.move', string='Vendor Bill', readonly=True)
+    counter_currency_id = fields.Many2one(related='company_id.counter_currency_id', readonly=True)
+    counter_currency_rate = fields.Float(related='company_id.counter_currency_rate', readonly=True)
     amount_untaxed = fields.Float(string='Untaxed Amount', compute='_compute_amount_total', store=True)
     amount_tax = fields.Float(string='Taxes', compute='_compute_amount_total', store=True)
     amount_total = fields.Float(string='Total', compute='_compute_amount_total', store=True)
+    amount_total_counter = fields.Float(string='Total (USD)', compute='_compute_amount_total_counter', store=True)
 
     @api.depends('vendor_id', 'company_id')
     def _compute_fiscal_position_id(self):
@@ -61,12 +64,18 @@ class QuickPurchase(models.Model):
             else:
                 record.fiscal_position_id = False
 
-    @api.depends('line_ids.price_subtotal', 'line_ids.price_tax', 'line_ids.price_total')
+    @api.depends('line_ids.price_subtotal', 'line_ids.price_tax', 'line_ids.price_total', 'company_id.counter_currency_rate')
     def _compute_amount_total(self):
         for record in self:
             record.amount_untaxed = sum(line.price_subtotal for line in record.line_ids)
             record.amount_tax = sum(line.price_tax for line in record.line_ids)
             record.amount_total = sum(line.price_total for line in record.line_ids)
+
+    @api.depends('amount_total', 'company_id.counter_currency_rate')
+    def _compute_amount_total_counter(self):
+        for record in self:
+            rate = record.company_id.counter_currency_rate or 89500.0
+            record.amount_total_counter = round(record.amount_total / rate, 2) if rate > 0 else 0.0
 
 
     @api.model_create_multi
@@ -181,6 +190,9 @@ class QuickPurchaseLine(models.Model):
     price_subtotal = fields.Float(string='Subtotal', compute='_compute_price_subtotal', store=True)
     price_tax = fields.Float(string='Tax Amount', compute='_compute_price_subtotal', store=True)
     price_total = fields.Float(string='Total', compute='_compute_price_subtotal', store=True)
+    product_list_price = fields.Float(related='product_id.list_price', string='Sales Price', readonly=True)
+    product_counter_price = fields.Float(related='product_id.counter_price', string='Sales Price (USD)', readonly=True)
+    counter_currency_id = fields.Many2one(related='product_id.counter_currency_id', readonly=True)
     should_update_cost = fields.Boolean(string='Update Cost', default=False)
 
     @api.model_create_multi

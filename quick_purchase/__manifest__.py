@@ -3,7 +3,7 @@
     'version': '1.0',
     'category': 'Purchase',
     'summary': 'Single-click Purchase, Receipt, Billing, Payment automation, and Cash Transfers',
-    'depends': ['purchase', 'account', 'stock', 'barcodes', 'point_of_sale', 'pos_custom_receipt'],
+    'depends': ['purchase', 'account', 'stock', 'barcodes', 'point_of_sale', 'pos_custom_receipt', 'pos_lebanon_accounting'],
     'data': [
         'security/ir.model.access.csv',
         'views/quick_purchase_views.xml',
