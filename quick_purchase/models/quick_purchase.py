@@ -1,4 +1,5 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 class QuickPurchase(models.Model):
     _name = 'quick.purchase'
@@ -39,7 +40,23 @@ class QuickPurchase(models.Model):
         domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]"
     )
     is_untaxed = fields.Boolean(string='Untaxed', default=False, help="If checked, taxes will be removed even if applicable.")
-    journal_id = fields.Many2one('account.journal', string='Payment Journal', required=True, domain="[('type', 'in', ('bank', 'cash'))]")
+    journal_id = fields.Many2one(
+        'account.journal', string='Payment Journal', required=False,
+        domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"
+    )
+    payment_line_ids = fields.One2many(
+        'quick.purchase.payment.line', 'purchase_id', string='Payment Allocations'
+    )
+    total_paid_converted = fields.Float(
+        string='Total Allocated Payments',
+        compute='_compute_payment_totals', store=True
+    )
+    amount_residual = fields.Float(
+        string='Remaining Balance',
+        compute='_compute_payment_totals', store=True
+    )
+    payment_tolerance = fields.Float(string='Payment Tolerance', default=500.0)
+    is_paid = fields.Boolean(string='Fully Paid', compute='_compute_is_paid', store=True)
     line_ids = fields.One2many('quick.purchase.line', 'quick_purchase_id', string='Lines')
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -76,6 +93,18 @@ class QuickPurchase(models.Model):
         for record in self:
             rate = record.company_id.counter_currency_rate or 89500.0
             record.amount_total_counter = round(record.amount_total / rate, 2) if rate > 0 else 0.0
+
+    @api.depends('amount_total', 'payment_line_ids.converted_amount')
+    def _compute_payment_totals(self):
+        for record in self:
+            record.total_paid_converted = sum(line.converted_amount for line in record.payment_line_ids)
+            record.amount_residual = max(0.0, record.amount_total - record.total_paid_converted)
+
+    @api.depends('state', 'bill_id.payment_state', 'amount_residual', 'payment_tolerance', 'payment_line_ids')
+    def _compute_is_paid(self):
+        for record in self:
+            is_bill_paid = bool(record.bill_id and record.bill_id.payment_state in ('paid', 'in_payment'))
+            record.is_paid = (record.state == 'done') or is_bill_paid or (record.state == 'confirmed' and record.amount_residual <= record.payment_tolerance and bool(record.payment_line_ids))
 
 
     @api.model_create_multi
@@ -122,20 +151,108 @@ class QuickPurchase(models.Model):
 
     def action_pay_bill(self):
         self.ensure_one()
-        if self.bill_id:
-            payment_register = self.env['account.payment.register'].with_context(
-                active_model='account.move',
-                active_ids=self.bill_id.ids
-            ).create({
+        if not self.bill_id or self.bill_id.state != 'posted':
+            raise UserError(_("The vendor bill must be confirmed and posted before registering payments."))
+
+        # Fallback to single payment via journal_id if no payment lines exist
+        if not self.payment_line_ids:
+            if not self.journal_id:
+                raise UserError(_("Please define payment allocation lines or select a payment journal."))
+            self.env['quick.purchase.payment.line'].create({
+                'purchase_id': self.id,
                 'journal_id': self.journal_id.id,
+                'amount': self.amount_total,
+                'exchange_rate': 1.0,
+                'converted_amount': self.amount_total,
             })
-            payment_register.action_create_payments()
-        self.state = 'done'
+
+        # Validate tolerance
+        if (self.total_paid_converted - self.amount_total) > self.payment_tolerance:
+            raise UserError(_(
+                "The total allocated payment (%s) exceeds the bill total (%s) by more than the allowed tolerance (%s).",
+                self.total_paid_converted, self.amount_total, self.payment_tolerance
+            ))
+
+        for line in self.payment_line_ids:
+            if line.payment_id and line.payment_id.state not in ('draft', 'canceled'):
+                continue
+            if line.amount <= 0:
+                continue
+
+            pay_curr = line.payment_currency_id or line.journal_id.currency_id or self.company_id.currency_id
+
+            session = line.pos_session_id
+            if not session and (getattr(line.journal_id, 'is_pos_till', False) or line.journal_id.type == 'cash'):
+                open_sessions = self.env['pos.session'].search([
+                    ('state', '=', 'opened'),
+                    ('company_id', '=', self.company_id.id)
+                ], order='id desc')
+                user_session = open_sessions.filtered(lambda s: s.user_id == self.env.user)
+                target_sessions = user_session or open_sessions
+                for s in target_sessions:
+                    if (line.journal_id == s.config_id.journal_id or
+                        line.journal_id == s.cash_journal_id or
+                        line.journal_id in s.payment_method_ids.journal_id or
+                        getattr(line.journal_id, 'is_pos_till', False)):
+                        session = s
+                        line.pos_session_id = s.id
+                        break
+
+            pay_vals = {
+                'partner_id': self.vendor_id.id,
+                'amount': line.amount,
+                'currency_id': pay_curr.id,
+                'journal_id': line.journal_id.id,
+                'payment_type': 'outbound',
+                'partner_type': 'supplier',
+                'memo': f"Quick Purchase: {self.name}",
+                'date': self.date,
+            }
+            if line.pos_session_id:
+                pay_vals['pos_session_id'] = line.pos_session_id.id
+
+            payment = self.env['account.payment'].create(pay_vals)
+            line.payment_id = payment.id
+
+            if pay_curr != self.company_id.currency_id and line.converted_amount:
+                liquidity_lines, counterpart_lines, writeoff_lines = payment._seek_for_lines()
+                if counterpart_lines:
+                    counterpart_lines.write({
+                        'debit': line.converted_amount,
+                        'credit': 0.0,
+                        'balance': line.converted_amount,
+                    })
+                if liquidity_lines:
+                    liquidity_lines.write({
+                        'credit': line.converted_amount,
+                        'debit': 0.0,
+                        'balance': -line.converted_amount,
+                    })
+
+            payment.action_post()
+
+            pay_payable = payment.move_id.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'liability_payable' and not l.reconciled
+            )
+            bill_payable = self.bill_id.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'liability_payable' and not l.reconciled
+            )
+            if pay_payable and bill_payable:
+                (pay_payable + bill_payable).reconcile()
+
+            if line.pos_session_id:
+                line.pos_session_id._compute_expected_cash_split()
+
+        if self.bill_id.payment_state in ('paid', 'in_payment') or self.amount_residual <= self.payment_tolerance:
+            self.state = 'done'
 
     def action_cancel(self):
         self.ensure_one()
         if self.state == 'cancelled':
             return
+        for line in self.payment_line_ids:
+            if line.payment_id and line.payment_id.state not in ('draft', 'canceled'):
+                line.payment_id.action_cancel()
         if self.purchase_id:
             for picking in self.purchase_id.picking_ids:
                 if picking.state == 'done':
@@ -324,24 +441,40 @@ class PosSession(models.Model):
             payments = self.env['account.payment'].search([
                 ('pos_session_id', '=', session.id),
                 ('payment_type', '=', 'outbound'),
-                ('state', 'in', ('posted', 'paid'))
+                ('state', 'in', ('posted', 'paid')),
+                ('currency_id', '=', session.company_id.currency_id)
             ])
             session.cash_register_balance_end -= sum(payments.mapped('amount'))
             session.cash_register_difference = session.cash_register_balance_end_real - session.cash_register_balance_end
 
     def get_closing_control_data(self):
         res = super().get_closing_control_data()
+        session = self
+        counter_currency = session.config_id.counter_currency_id or session.company_id.counter_currency_id
         payments = self.env['account.payment'].search([
-            ('pos_session_id', '=', self.id),
+            ('pos_session_id', '=', session.id),
             ('payment_type', '=', 'outbound'),
             ('state', 'in', ('posted', 'paid'))
         ])
-        if payments and 'default_cash_details' in res and res['default_cash_details']:
-            total_pay = sum(payments.mapped('amount'))
-            res['default_cash_details']['amount'] -= total_pay
+        outbound_base = sum(payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
+        outbound_counter = sum(payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) if counter_currency else 0.0
+
+        res['outbound_cash_base'] = outbound_base
+        res['outbound_cash_counter'] = outbound_counter
+        res['outbound_payments'] = [{
+            'id': p.id,
+            'name': p.memo or p.name or 'Vendor Payment',
+            'amount': p.amount,
+            'currency': p.currency_id.name,
+            'currency_symbol': p.currency_id.symbol or p.currency_id.name,
+            'is_counter': (p.currency_id == counter_currency),
+        } for p in payments]
+
+        if 'default_cash_details' in res and res['default_cash_details']:
+            res['default_cash_details']['amount'] -= outbound_base
             if 'moves' not in res['default_cash_details']:
                 res['default_cash_details']['moves'] = []
-            for p in payments:
+            for p in payments.filtered(lambda p: p.currency_id == session.company_id.currency_id):
                 res['default_cash_details']['moves'].append({
                     'name': p.memo or p.name or 'Vendor Bill Payment',
                     'amount': -p.amount

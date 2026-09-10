@@ -275,6 +275,17 @@ class PosSession(models.Model):
         res = super().get_closing_control_data()
         session = self
         counter_currency = session.config_id.counter_currency_id
+        outbound_payments = self.env['account.payment'].search([
+            ('pos_session_id', '=', session.id),
+            ('payment_type', '=', 'outbound'),
+            ('state', 'in', ('posted', 'paid'))
+        ])
+        outbound_base = sum(outbound_payments.filtered(lambda p: p.currency_id == session.company_id.currency_id).mapped('amount'))
+        outbound_counter = sum(outbound_payments.filtered(lambda p: p.currency_id == counter_currency).mapped('amount')) if counter_currency else 0.0
+        res.update({
+            'outbound_cash_base': outbound_base,
+            'outbound_cash_counter': outbound_counter,
+        })
         if counter_currency:
             rate = session.company_id.counter_currency_rate or (1.0 / counter_currency.rate if counter_currency.rate else 1.0)
             res.update({

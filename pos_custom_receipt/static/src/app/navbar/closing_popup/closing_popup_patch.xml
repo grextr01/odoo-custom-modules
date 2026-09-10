@@ -13,6 +13,10 @@
                             <span>Opening</span>
                             <span t-esc="env.utils.formatCurrency(pos.session.opening_cash_base || 0)"/>
                         </div>
+                        <div t-if="props.outbound_cash_base" class="d-flex align-items-center justify-content-between text-danger border-start ps-2">
+                            <span>Vendor Payments</span>
+                            <span t-esc="'- ' + env.utils.formatCurrency(props.outbound_cash_base)"/>
+                        </div>
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
                             <span>Counted</span>
                             <span t-esc="env.utils.formatCurrency(env.utils.parseValidFloat(state.payments[props.default_cash_details.id].counted_base || '0'))"/>
@@ -31,6 +35,10 @@
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
                             <span>Opening</span>
                             <span t-esc="(pos.session.opening_cash_counter || 0).toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
+                        </div>
+                        <div t-if="props.outbound_cash_counter" class="d-flex align-items-center justify-content-between text-danger border-start ps-2">
+                            <span>Vendor Payments</span>
+                            <span t-esc="'- ' + (props.outbound_cash_counter || 0).toLocaleString('en-US') + ' ' + (props.counter_currency ? (props.counter_currency.symbol || props.counter_currency.name) : '')"/>
                         </div>
                         <div class="d-flex align-items-center justify-content-between text-muted border-start ps-2">
                             <span>Counted</span>

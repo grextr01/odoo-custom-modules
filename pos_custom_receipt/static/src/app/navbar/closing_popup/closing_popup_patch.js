@@ -4,13 +4,15 @@ import { parseFloat } from "@web/views/fields/parsers";
 import { ConnectionLostError } from "@web/core/network/rpc";
 
 if (Array.isArray(ClosePosPopup.props)) {
-    ClosePosPopup.props.push("counter_currency", "expected_cash_base", "expected_cash_counter", "exchange_rate");
+    ClosePosPopup.props.push("counter_currency", "expected_cash_base", "expected_cash_counter", "exchange_rate", "outbound_cash_base", "outbound_cash_counter");
 } else {
     Object.assign(ClosePosPopup.props, {
         counter_currency: { type: Object, optional: true },
         expected_cash_base: { type: Number, optional: true },
         expected_cash_counter: { type: Number, optional: true },
         exchange_rate: { type: Number, optional: true },
+        outbound_cash_base: { type: Number, optional: true },
+        outbound_cash_counter: { type: Number, optional: true },
     });
 }
 

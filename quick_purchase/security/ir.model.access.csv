@@ -1,4 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_quick_purchase,quick.purchase,model_quick_purchase,purchase.group_purchase_user,1,1,1,1
 access_quick_purchase_line,quick.purchase.line,model_quick_purchase_line,purchase.group_purchase_user,1,1,1,1
+access_quick_purchase_payment_line,quick.purchase.payment.line,model_quick_purchase_payment_line,purchase.group_purchase_user,1,1,1,1
 access_quick_cash_transfer,quick.cash.transfer,model_quick_cash_transfer,base.group_user,1,1,1,1
