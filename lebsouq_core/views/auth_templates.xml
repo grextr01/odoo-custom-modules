@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Force Password Change Template (First Login) -->
+    <template id="force_password_change_template" name="LebSouq Force Password Change">
+        <t t-call="web.login_layout">
+            <t t-set="disable_footer">1</t>
+            <div class="oe_login_form">
+                <div class="text-center mb-3">
+                    <h4 class="fw-bold mb-1" style="color: #212529;">Set Your Store Password</h4>
+                    <p class="text-muted small mb-0">
+                        Welcome to LebSouq! For security, you must set a permanent password before accessing your store dashboard.
+                    </p>
+                </div>
+
+                <form method="POST" action="/web/force_password_change">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="redirect" t-att-value="redirect"/>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small mb-1" for="login">Username</label>
+                        <input id="login" name="login" type="text" class="form-control" t-att-value="login" readonly="readonly" style="background-color: #f8f9fa; font-weight: 600;"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small mb-1" for="new_password">New Password</label>
+                        <input id="new_password" name="new_password" type="password" class="form-control"
+                               autofocus="autofocus" required="required" placeholder="Minimum 6 characters" minlength="6"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small mb-1" for="confirm_password">Confirm New Password</label>
+                        <input id="confirm_password" name="confirm_password" type="password" class="form-control"
+                               required="required" placeholder="Re-enter new password" minlength="6"/>
+                    </div>
+
+                    <div class="text-center py-2 border-top mt-3">
+                        <div class="alert alert-danger py-2 mb-2 text-start small" t-if="error" role="alert">
+                            <i class="fa fa-exclamation-triangle me-1"></i> <t t-esc="error"/>
+                        </div>
+                        <div class="clearfix oe_login_buttons text-center d-grid mb-2">
+                            <button type="submit" class="btn btn-primary fw-semibold py-2">
+                                Change Password &amp; Continue
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <form method="POST" action="/web/session/logout" class="text-center">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button type="submit" class="btn btn-link btn-sm text-muted text-decoration-none">
+                        <i class="fa fa-sign-out me-1"></i> Log out
+                    </button>
+                </form>
+            </div>
+        </t>
+    </template>
+
+</odoo>

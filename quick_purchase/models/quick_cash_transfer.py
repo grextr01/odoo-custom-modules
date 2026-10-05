@@ -8,34 +8,46 @@ class QuickCashTransfer(models.Model):
 
     name = fields.Char(string='Reference', required=True, readonly=True, copy=False, default='New')
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today)
+    company_id = fields.Many2one('res.company', string='Company', required=True, default=lambda self: self.env.company)
     src_account_id = fields.Many2one(
         'account.account',
         string='Source Account',
         required=True,
-        domain="[('deprecated', '=', False)]"
+        check_company=True,
+        domain="[('deprecated', '=', False), ('company_ids', 'in', company_id)]"
     )
     dest_account_id = fields.Many2one(
         'account.account',
         string='Destination Account',
         required=True,
-        domain="[('deprecated', '=', False)]"
+        check_company=True,
+        domain="[('deprecated', '=', False), ('company_ids', 'in', company_id)]"
     )
     amount = fields.Float(string='Amount', required=True)
     journal_id = fields.Many2one(
         'account.journal',
         string='Journal',
         required=True,
-        domain="[('type', 'in', ('cash', 'bank', 'general'))]",
-        default=lambda self: self.env['account.journal'].search([('type', 'in', ('cash', 'bank'))], limit=1)
+        check_company=True,
+        domain="[('type', 'in', ('cash', 'bank', 'general')), ('company_id', '=', company_id)]",
+        default=lambda self: self._default_journal_id()
     )
     memo = fields.Char(string='Memo / Reason')
-    move_id = fields.Many2one('account.move', string='Journal Entry', readonly=True)
-    statement_line_id = fields.Many2one('account.bank.statement.line', string='POS Cash Register Line', readonly=True)
+    move_id = fields.Many2one('account.move', string='Journal Entry', readonly=True, copy=False)
+    statement_line_id = fields.Many2one('account.bank.statement.line', string='POS Cash Register Line', readonly=True, copy=False)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('done', 'Transferred'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', readonly=True)
+
+    @api.model
+    def _default_journal_id(self):
+        company = self.env.company
+        return self.env['account.journal'].search([
+            ('type', 'in', ('cash', 'bank')),
+            ('company_id', '=', company.id),
+        ], limit=1)
 
     def action_transfer_cash(self):
         for rec in self:
@@ -45,10 +57,11 @@ class QuickCashTransfer(models.Model):
                 raise UserError(_("Source and Destination accounts must be different."))
 
             if rec.name == 'New':
-                rec.name = self.env['ir.sequence'].next_by_code('quick.cash.transfer') or f"CT/{rec.date.strftime('%Y%m')}/{rec.id}"
+                rec.name = self.env['ir.sequence'].with_company(rec.company_id).next_by_code('quick.cash.transfer') or f"CT/{rec.date.strftime('%Y%m')}/{rec.id}"
 
             move_vals = {
                 'date': rec.date,
+                'company_id': rec.company_id.id,
                 'journal_id': rec.journal_id.id,
                 'ref': rec.memo or f"Cash Transfer: {rec.name}",
                 'move_type': 'entry',
@@ -67,12 +80,13 @@ class QuickCashTransfer(models.Model):
                     }),
                 ]
             }
-            move = self.env['account.move'].create(move_vals)
+            move = self.env['account.move'].with_company(rec.company_id).create(move_vals)
             move.action_post()
             rec.move_id = move.id
 
             open_sessions = self.env['pos.session'].search([
                 ('state', '=', 'opened'),
+                ('company_id', '=', rec.company_id.id),
                 ('|'),
                 ('cash_journal_id.default_account_id', '=', rec.src_account_id.id),
                 ('config_id.payment_method_ids.journal_id.default_account_id', '=', rec.src_account_id.id)
@@ -82,11 +96,12 @@ class QuickCashTransfer(models.Model):
                 st_line_vals = {
                     'pos_session_id': open_session.id,
                     'journal_id': open_session.cash_journal_id.id or rec.journal_id.id,
+                    'company_id': rec.company_id.id,
                     'amount': -rec.amount,
                     'date': rec.date,
                     'payment_ref': rec.memo or f"Cash Transfer Out ({rec.name}): To {rec.dest_account_id.name}",
                 }
-                st_line = self.env['account.bank.statement.line'].create(st_line_vals)
+                st_line = self.env['account.bank.statement.line'].with_company(rec.company_id).create(st_line_vals)
                 rec.statement_line_id = st_line.id
 
             rec.state = 'done'
@@ -102,3 +117,4 @@ class QuickCashTransfer(models.Model):
                 rec.statement_line_id.unlink()
             rec.state = 'cancelled'
         return True
+

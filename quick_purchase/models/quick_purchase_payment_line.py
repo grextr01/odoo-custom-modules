@@ -87,16 +87,11 @@ class QuickPurchasePaymentLine(models.Model):
             return
         pay_curr = self.journal_id.currency_id or self.company_id.currency_id
         bill_curr = self.purchase_id.currency_id or self.company_id.currency_id
-        rate = 1.0
+        date = self.purchase_id.date or fields.Date.context_today(self)
         if pay_curr == bill_curr:
             rate = 1.0
-        elif pay_curr == self.company_id.counter_currency_id and bill_curr == self.company_id.currency_id:
-            rate = self.company_id.counter_currency_rate or 89500.0
-        elif pay_curr == self.company_id.currency_id and bill_curr == self.company_id.counter_currency_id:
-            counter_rate = self.company_id.counter_currency_rate or 89500.0
-            rate = 1.0 / counter_rate if counter_rate else 1.0
         else:
-            rate = pay_curr._get_conversion_rate(pay_curr, bill_curr, self.company_id, self.purchase_id.date or fields.Date.today())
+            rate = self.env['res.currency']._get_conversion_rate(pay_curr, bill_curr, self.company_id, date)
         self.exchange_rate = rate
         if not self.amount and self.purchase_id.amount_residual > 0:
             self.amount = round(self.purchase_id.amount_residual / rate, 2) if rate else self.purchase_id.amount_residual

@@ -3,10 +3,21 @@ import { patch } from "@web/core/utils/patch";
 
 patch(PosOrder.prototype, {
     add_paymentline(payment_method) {
+        const isCounter = this.config.show_lbp_dual_currency && this.config.pos?.isCounterCurrencyPaymentMethod(payment_method);
+        const due_amount = this.get_due();
         const newPaymentline = super.add_paymentline(...arguments);
         if (newPaymentline && this.config.show_lbp_dual_currency) {
-            const isCounter = !!payment_method.is_counter_currency;
-            newPaymentline.update({ is_lbp: isCounter });
+            newPaymentline.update({ is_lbp: !!isCounter });
+            if (isCounter && this.config.pos && due_amount > 0) {
+                const pos = this.config.pos;
+                const rate = pos.getExchangeRate();
+                const amount_to_set = parseFloat((due_amount / rate).toFixed(2));
+                newPaymentline.amount_paid_native = amount_to_set;
+                newPaymentline.set_amount(pos.toBaseAmount(amount_to_set));
+            } else {
+                newPaymentline.amount_paid_native = due_amount;
+                newPaymentline.set_amount(due_amount);
+            }
             newPaymentline.update_currency_fields();
         }
         return newPaymentline;

@@ -9,6 +9,7 @@
         'views/quick_purchase_views.xml',
         'views/quick_cash_transfer_views.xml',
         'views/quick_expense_views.xml',
+        'views/currency_rate_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
@@ -17,4 +18,5 @@
     },
     'installable': True,
     'application': True,
+    'license': 'LGPL-3',
 }

@@ -33,7 +33,18 @@ class PosConfig(models.Model):
 
     def _compute_counter_currency_rate(self):
         for config in self:
-            config.counter_currency_rate = getattr(config.company_id, 'counter_currency_rate', 89500.0) or 89500.0
+            company = config.company_id
+            counter = config.counter_currency_id or company.counter_currency_id
+            if counter and company:
+                rate = self.env['res.currency']._get_conversion_rate(
+                    from_currency=counter,
+                    to_currency=company.currency_id,
+                    company=company,
+                    date=fields.Date.context_today(config)
+                )
+                config.counter_currency_rate = rate or 89500.0
+            else:
+                config.counter_currency_rate = getattr(company, 'counter_currency_rate', 89500.0) or 89500.0
 
     payment_tolerance = fields.Float(string='Payment Tolerance', default=0.0, help='Maximum allowed unpaid difference to validate the payment.')
 

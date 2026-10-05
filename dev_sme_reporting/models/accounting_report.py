@@ -42,14 +42,14 @@ class AccountingReport(models.Model):
     net_profit_counter = fields.Float(string="Net Profit (USD)", readonly=True)
 
     # Dynamic display figures (dependent on context reporting_currency)
-    income_display = fields.Float(string="Income", compute="_compute_display_amounts", readonly=True)
-    expense_display = fields.Float(string="Expenses", compute="_compute_display_amounts", readonly=True)
-    net_profit_display = fields.Float(string="Net Profit", compute="_compute_display_amounts", readonly=True)
+    income_display = fields.Float(string="Income", compute="_compute_display_amounts", readonly=True, aggregator="sum")
+    expense_display = fields.Float(string="Expenses", compute="_compute_display_amounts", readonly=True, aggregator="sum")
+    net_profit_display = fields.Float(string="Net Profit", compute="_compute_display_amounts", readonly=True, aggregator="sum")
 
     # Backward compatibility aliases
-    income = fields.Float(string="Income (Display)", compute="_compute_display_amounts", readonly=True)
-    expense = fields.Float(string="Expenses (Display)", compute="_compute_display_amounts", readonly=True)
-    net_profit = fields.Float(string="Net Profit (Display)", compute="_compute_display_amounts", readonly=True)
+    income = fields.Float(string="Income (Display)", compute="_compute_display_amounts", readonly=True, aggregator="sum")
+    expense = fields.Float(string="Expenses (Display)", compute="_compute_display_amounts", readonly=True, aggregator="sum")
+    net_profit = fields.Float(string="Net Profit (Display)", compute="_compute_display_amounts", readonly=True, aggregator="sum")
     type = fields.Char(string="Type", readonly=True)
     usd_rate = fields.Float(string="USD Rate", digits=(12, 6), readonly=True)
 
@@ -77,13 +77,23 @@ class AccountingReport(models.Model):
         self.env.cr.execute("""
             CREATE OR REPLACE VIEW %s AS (
                 WITH daily_rates AS (
-                    SELECT DISTINCT ON (r.currency_id, r.company_id, r.name::date)
+                    SELECT DISTINCT ON (r.currency_id, COALESCE(r.company_id, 0), r.name::date)
                         r.currency_id,
                         r.company_id,
                         r.name::date AS rate_date,
                         r.rate
                     FROM res_currency_rate r
-                    ORDER BY r.currency_id, r.company_id, r.name::date, r.id DESC
+                    ORDER BY r.currency_id, COALESCE(r.company_id, 0), r.name::date ASC, r.id DESC
+                ),
+                rate_history AS (
+                    SELECT 
+                        r.currency_id,
+                        r.company_id,
+                        r.rate_date,
+                        r.rate,
+                        -- Window function defining rate validity interval [rate_date, next_rate_date)
+                        LEAD(r.rate_date) OVER (PARTITION BY r.currency_id, COALESCE(r.company_id, 0) ORDER BY r.rate_date ASC) AS next_rate_date
+                    FROM daily_rates r
                 )
                 SELECT
                     aml.id AS id,
@@ -112,53 +122,41 @@ class AccountingReport(models.Model):
 
                     -- Internal base balances
                     aml.balance AS amount_base,
+
+                    -- Historical rate matching transaction accounting date (aml.date)
                     COALESCE(
-                        dr.rate,
-                        (
-                            SELECT r2.rate 
-                            FROM res_currency_rate r2 
-                            WHERE r2.currency_id = comp.counter_currency_id 
-                              AND (r2.company_id = comp.id OR r2.company_id IS NULL)
-                              AND r2.name::date <= aml.date 
-                            ORDER BY r2.name DESC, r2.id DESC 
-                            LIMIT 1
-                        ),
-                        CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                        rh.rate,
+                        (SELECT r0.rate FROM res_currency_rate r0 
+                         WHERE r0.currency_id = comp.counter_currency_id 
+                           AND (r0.company_id = comp.id OR r0.company_id IS NULL)
+                         ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                         1.0
                     ) AS historical_rate,
+
                     COALESCE(
-                        dr.rate,
-                        (
-                            SELECT r2.rate 
-                            FROM res_currency_rate r2 
-                            WHERE r2.currency_id = comp.counter_currency_id 
-                              AND (r2.company_id = comp.id OR r2.company_id IS NULL)
-                              AND r2.name::date <= aml.date 
-                            ORDER BY r2.name DESC, r2.id DESC 
-                            LIMIT 1
-                        ),
-                        CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                        rh.rate,
+                        (SELECT r0.rate FROM res_currency_rate r0 
+                         WHERE r0.currency_id = comp.counter_currency_id 
+                           AND (r0.company_id = comp.id OR r0.company_id IS NULL)
+                         ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                         1.0
                     ) AS usd_rate,
 
                     ROUND(
                         (CASE 
                             WHEN COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             ) > 1.0 
                             THEN aml.balance / COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                             ELSE aml.balance * COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                         END)::numeric, 2
@@ -182,21 +180,18 @@ class AccountingReport(models.Model):
                     ROUND(
                         (CASE 
                             WHEN COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             ) > 1.0 
                             THEN (CASE WHEN aa.account_type IN ('income', 'income_other') THEN -aml.balance ELSE 0.0 END) / COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                             ELSE (CASE WHEN aa.account_type IN ('income', 'income_other') THEN -aml.balance ELSE 0.0 END) * COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                         END)::numeric, 2
@@ -205,21 +200,18 @@ class AccountingReport(models.Model):
                     ROUND(
                         (CASE 
                             WHEN COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             ) > 1.0 
                             THEN (CASE WHEN aa.account_type IN ('expense', 'expense_depreciation', 'expense_direct_cost') THEN aml.balance ELSE 0.0 END) / COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                             ELSE (CASE WHEN aa.account_type IN ('expense', 'expense_depreciation', 'expense_direct_cost') THEN aml.balance ELSE 0.0 END) * COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                         END)::numeric, 2
@@ -228,23 +220,20 @@ class AccountingReport(models.Model):
                     ROUND(
                         (CASE 
                             WHEN COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             ) > 1.0 
                             THEN ((CASE WHEN aa.account_type IN ('income', 'income_other') THEN -aml.balance ELSE 0.0 END) -
                                   (CASE WHEN aa.account_type IN ('expense', 'expense_depreciation', 'expense_direct_cost') THEN aml.balance ELSE 0.0 END)) / COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                             ELSE ((CASE WHEN aa.account_type IN ('income', 'income_other') THEN -aml.balance ELSE 0.0 END) -
                                   (CASE WHEN aa.account_type IN ('expense', 'expense_depreciation', 'expense_direct_cost') THEN aml.balance ELSE 0.0 END)) * COALESCE(
-                                dr.rate,
-                                (SELECT r2.rate FROM res_currency_rate r2 WHERE r2.currency_id = comp.counter_currency_id AND (r2.company_id = comp.id OR r2.company_id IS NULL) AND r2.name::date <= aml.date ORDER BY r2.name DESC, r2.id DESC LIMIT 1),
-                                CASE WHEN comp.counter_currency_rate > 1.0 THEN 1.0 / comp.counter_currency_rate ELSE comp.counter_currency_rate END,
+                                rh.rate,
+                                (SELECT r0.rate FROM res_currency_rate r0 WHERE r0.currency_id = comp.counter_currency_id AND (r0.company_id = comp.id OR r0.company_id IS NULL) ORDER BY r0.name ASC, r0.id ASC LIMIT 1),
                                 1.0
                             )
                         END)::numeric, 2
@@ -281,10 +270,11 @@ class AccountingReport(models.Model):
                 JOIN account_move am ON aml.move_id = am.id
                 JOIN account_account aa ON aml.account_id = aa.id
                 JOIN res_company comp ON aml.company_id = comp.id
-                LEFT JOIN daily_rates dr ON (
-                    dr.currency_id = comp.counter_currency_id 
-                    AND dr.company_id = comp.id 
-                    AND dr.rate_date = aml.date
+                LEFT JOIN rate_history rh ON (
+                    rh.currency_id = comp.counter_currency_id 
+                    AND (rh.company_id = comp.id OR rh.company_id IS NULL)
+                    AND rh.rate_date <= aml.date 
+                    AND (rh.next_rate_date IS NULL OR aml.date < rh.next_rate_date)
                 )
                 WHERE am.state = 'posted'
                   -- STRICT ISOLATION OF TRANSFERS & LIQUIDITY:
@@ -308,19 +298,27 @@ class AccountingReport(models.Model):
         reverse_map = {}
         mapped_fields = []
         for f in needed_fields:
-            if f in display_map:
-                mapped_f = display_map[f]
-                mapped_fields.append(mapped_f)
-                reverse_map[mapped_f] = f
+            if f == '__count':
+                mapped_fields.append(f)
+                continue
+            fname, sep, func = f.partition(':')
+            if fname in display_map:
+                target_fname = display_map[fname]
+                mapped_spec = f"{target_fname}:{func}" if sep else target_fname
+                mapped_fields.append(mapped_spec)
+                reverse_map.setdefault(target_fname, []).append((f, fname))
             else:
                 mapped_fields.append(f)
 
         res = super(AccountingReport, self).read_group(domain, mapped_fields, groupby, offset=offset, limit=limit, orderby=orderby, lazy=lazy)
 
         for group in res:
-            for mapped_f, orig_f in reverse_map.items():
-                if mapped_f in group:
-                    group[orig_f] = group[mapped_f]
+            for target_fname, orig_list in reverse_map.items():
+                if target_fname in group:
+                    val = group[target_fname]
+                    for orig_spec, orig_fname in orig_list:
+                        group[orig_fname] = val
+                        group[orig_spec] = val
 
         return res
 
@@ -368,3 +366,26 @@ class AccountingReport(models.Model):
                     if dst_f in record:
                         record[dst_f] = record.get(src_f, 0.0)
         return res
+
+    @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        res = super(AccountingReport, self).fields_get(allfields=allfields, attributes=attributes)
+        for fname in ('income_display', 'expense_display', 'net_profit_display', 'income', 'expense', 'net_profit'):
+            if fname in res:
+                res[fname]['aggregator'] = 'sum'
+                res[fname]['group_operator'] = 'sum'
+        return res
+
+    def _field_to_sql(self, alias: str, fname: str, query=None, flush: bool = True):
+        display_map = {
+            'income': 'income_counter' if self.env.context.get('reporting_currency') == 'USD' else 'income_base',
+            'expense': 'expense_counter' if self.env.context.get('reporting_currency') == 'USD' else 'expense_base',
+            'net_profit': 'net_profit_counter' if self.env.context.get('reporting_currency') == 'USD' else 'net_profit_base',
+            'income_display': 'income_counter' if self.env.context.get('reporting_currency') == 'USD' else 'income_base',
+            'expense_display': 'expense_counter' if self.env.context.get('reporting_currency') == 'USD' else 'expense_base',
+            'net_profit_display': 'net_profit_counter' if self.env.context.get('reporting_currency') == 'USD' else 'net_profit_base',
+        }
+        if fname in display_map:
+            return super()._field_to_sql(alias, display_map[fname], query=query, flush=flush)
+        return super()._field_to_sql(alias, fname, query=query, flush=flush)
+

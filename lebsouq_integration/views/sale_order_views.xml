@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Standard Sale Order Form View to show LebSouq Delivery Details -->
+    <record id="view_order_form_inherit_lebsouq_integration" model="ir.ui.view">
+        <field name="name">sale.order.form.lebsouq.integration</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <!-- Ensure is_lebsouq_order is present for invisible evaluation -->
+            <xpath expr="//notebook" position="before">
+                <field name="is_lebsouq_order" invisible="1"/>
+            </xpath>
+
+            <!-- Dedicated Notebook Page for LebSouq Delivery Details -->
+            <xpath expr="//notebook" position="inside">
+                <page string="LebSouq Delivery Details"
+                      name="lebsouq_logistics_page"
+                      invisible="not is_lebsouq_order">
+                    <group>
+                        <group string="Order Identification &amp; Recipient">
+                            <field name="checkout_order_uuid" readonly="1"/>
+                            <field name="delivery_recipient_name" readonly="1"/>
+                            <field name="delivery_recipient_phone" readonly="1" widget="phone"/>
+                        </group>
+                        <group string="Geographic Address Details">
+                            <field name="delivery_governorate" readonly="1"/>
+                            <field name="delivery_district" readonly="1"/>
+                            <field name="delivery_city" readonly="1"/>
+                            <field name="delivery_street" readonly="1"/>
+                            <field name="delivery_building_details" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Landmarks &amp; Special Delivery Instructions">
+                        <field name="delivery_landmarks" readonly="1" nolabel="1" placeholder="Customer landmarks or gate/building instructions"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

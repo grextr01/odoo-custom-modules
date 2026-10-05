@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Storefront Webhook URL & Secret (Primary & Aliases) -->
+    <record id="param_storefront_webhook_url" model="ir.config_parameter">
+        <field name="key">lebsouq.storefront_webhook_url</field>
+        <field name="value">http://localhost:3000/api/webhooks/stores</field>
+    </record>
+
+    <record id="param_storefront_webhook_secret" model="ir.config_parameter">
+        <field name="key">lebsouq.storefront_webhook_secret</field>
+        <field name="value">lebsouq_default_webhook_secret</field>
+    </record>
+
+    <record id="param_nextjs_store_webhook_url" model="ir.config_parameter">
+        <field name="key">lebsouq.nextjs_store_webhook_url</field>
+        <field name="value">http://localhost:3000/api/webhooks/stores</field>
+    </record>
+
+    <!-- Outbound Inventory Reservation Webhook URL & Secret -->
+    <record id="param_inventory_webhook_url" model="ir.config_parameter">
+        <field name="key">lebsouq.inventory_webhook_url</field>
+        <field name="value">http://localhost:3000/api/webhooks/inventory</field>
+    </record>
+
+    <record id="param_webhook_secret" model="ir.config_parameter">
+        <field name="key">lebsouq.webhook_secret</field>
+        <field name="value">lebsouq_default_webhook_secret</field>
+    </record>
+
+</odoo>

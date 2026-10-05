@@ -10,11 +10,22 @@ class TestQuickPurchaseTaxes(TransactionCase):
             'supplier_rank': 1,
         })
 
+        tax_group = cls.env['account.tax.group'].search([('company_id', '=', cls.env.company.id)], limit=1)
+        if not tax_group:
+            tax_group = cls.env['account.tax.group'].create({
+                'name': 'Test Tax Group',
+                'company_id': cls.env.company.id,
+            })
+
+        country_id = cls.env.company.account_fiscal_country_id.id or cls.env.company.country_id.id or cls.env['res.country'].search([], limit=1).id
+
         cls.tax_15 = cls.env['account.tax'].create({
             'name': '15% Purchase Tax',
             'amount': 15.0,
             'amount_type': 'percent',
             'type_tax_use': 'purchase',
+            'tax_group_id': tax_group.id,
+            'country_id': country_id,
         })
 
         cls.tax_0 = cls.env['account.tax'].create({
@@ -22,6 +33,8 @@ class TestQuickPurchaseTaxes(TransactionCase):
             'amount': 0.0,
             'amount_type': 'percent',
             'type_tax_use': 'purchase',
+            'tax_group_id': tax_group.id,
+            'country_id': country_id,
         })
 
         cls.fiscal_position = cls.env['account.fiscal.position'].create({

@@ -35,12 +35,42 @@ patch(PaymentScreen.prototype, {
     },
 
     async addNewPaymentLine(paymentMethod) {
+        if (!this.pos.showLbpDualCurrency) {
+            return await super.addNewPaymentLine(paymentMethod);
+        }
+
+        const due_amount = this.currentOrder.get_due();
+        const isCounter = this.pos.isCounterCurrencyPaymentMethod(paymentMethod);
+
+        let amount_to_set = due_amount;
+        let base_amount = due_amount;
+
+        if (isCounter && due_amount > 0) {
+            const rate = this.pos.getExchangeRate();
+            if (this.pos.currency.name === 'LBP' || rate > 1.0) {
+                amount_to_set = parseFloat((due_amount / rate).toFixed(2));
+            } else {
+                amount_to_set = parseFloat((due_amount * rate).toFixed(2));
+            }
+            base_amount = this.pos.toBaseAmount(amount_to_set);
+        } else if (isCounter && due_amount <= 0) {
+            amount_to_set = 0;
+            base_amount = 0;
+        }
+
         const result = await super.addNewPaymentLine(paymentMethod);
         const selectedLine = this.selectedPaymentLine;
-        if (selectedLine && this.pos.showLbpDualCurrency) {
-            const isCounter = !!paymentMethod.is_counter_currency;
+        if (selectedLine) {
             selectedLine.update({ is_lbp: isCounter });
+            if (isCounter) {
+                selectedLine.amount_paid_native = amount_to_set;
+                selectedLine.set_amount(base_amount);
+            } else {
+                selectedLine.amount_paid_native = due_amount;
+                selectedLine.set_amount(due_amount);
+            }
             selectedLine.update_currency_fields();
+            this.numberBuffer.reset();
         }
         return result;
     },

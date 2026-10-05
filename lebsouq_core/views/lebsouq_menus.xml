@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Top-Level App Menu: LebSouq Marketplace Platform -->
+    <menuitem id="menu_lebsouq_root"
+              name="LebSouq"
+              web_icon="sale_management,static/description/icon.png"
+              sequence="15"/>
+
+    <!-- 0. Incoming Orders (Merchant Fulfillment) -->
+    <menuitem id="menu_lebsouq_merchant_orders"
+              name="Incoming Orders"
+              parent="menu_lebsouq_root"
+              action="action_lebsouq_merchant_orders"
+              sequence="5"/>
+
+    <!-- Action for Store Administrators (res.users) -->
+    <record id="action_lebsouq_merchant_users" model="ir.actions.act_window">
+        <field name="name">Store Administrators</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain" eval="[('groups_id', 'in', [ref('lebsouq_core.group_lebsouq_merchant_manager')])]"/>
+        <field name="context">{'search_default_filter_no_share': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No store administrators provisioned yet!
+            </p>
+            <p>
+                Store administrator accounts (admin.{store}) are created automatically when onboarding new merchant stores.
+            </p>
+        </field>
+    </record>
+
+    <!-- Actions for Stores Moderation Filtering -->
+    <record id="action_lebsouq_stores_pending_moderation" model="ir.actions.act_window">
+        <field name="name">Pending Moderation</field>
+        <field name="res_model">res.company</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('is_merchant_store', '=', True), ('lebsouq_moderation_state', '=', 'pending_approval')]</field>
+        <field name="context">{'default_is_merchant_store': True, 'search_default_filter_pending_approval': 1}</field>
+        <field name="search_view_id" ref="view_lebsouq_merchant_stores_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No merchant stores currently waiting for moderation!
+            </p>
+            <p>
+                Newly registered merchant stores and stores with updated commercial profiles will appear here for administrative approval.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_lebsouq_stores_live" model="ir.actions.act_window">
+        <field name="name">Live on Storefront</field>
+        <field name="res_model">res.company</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_merchant_store', '=', True), ('lebsouq_moderation_state', '=', 'approved')]</field>
+        <field name="context">{'default_is_merchant_store': True, 'search_default_filter_approved': 1}</field>
+        <field name="search_view_id" ref="view_lebsouq_merchant_stores_search"/>
+    </record>
+
+    <!-- Server Action: My Store Profile for Store Managers -->
+    <record id="action_lebsouq_my_store" model="ir.actions.server">
+        <field name="name">My Store Profile</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="state">code</field>
+        <field name="code">
+action = {
+    'name': env.user.company_id.name or 'My Store Profile',
+    'type': 'ir.actions.act_window',
+    'res_model': 'res.company',
+    'res_id': env.user.company_id.id,
+    'view_mode': 'form',
+    'views': [(env.ref('base.view_company_form').id, 'form')],
+    'target': 'current',
+}
+        </field>
+    </record>
+
+    <!-- 1. Stores Category -->
+    <menuitem id="menu_lebsouq_stores_category"
+              name="Stores"
+              parent="menu_lebsouq_root"
+              sequence="10"/>
+
+    <menuitem id="menu_lebsouq_my_store"
+              name="My Store Profile"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_my_store"
+              groups="lebsouq_core.group_lebsouq_merchant_manager"
+              sequence="5"/>
+
+    <menuitem id="menu_lebsouq_merchant_stores"
+              name="All Stores"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_merchant_stores"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="10"/>
+
+    <menuitem id="menu_lebsouq_stores_pending"
+              name="Pending Moderation"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_stores_pending_moderation"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="12"/>
+
+    <menuitem id="menu_lebsouq_stores_live"
+              name="Live on Storefront"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_stores_live"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="15"/>
+
+    <menuitem id="menu_lebsouq_merchant_onboard"
+              name="Onboard New Store"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_merchant_onboard_wizard"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="20"/>
+
+    <menuitem id="menu_lebsouq_store_admins"
+              name="Store Admins"
+              parent="menu_lebsouq_stores_category"
+              action="action_lebsouq_merchant_users"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="30"/>
+
+    <!-- 2. Operations Category -->
+    <menuitem id="menu_lebsouq_operations_category"
+              name="Operations"
+              parent="menu_lebsouq_root"
+              sequence="20"/>
+
+    <menuitem id="menu_lebsouq_warehouses"
+              name="Warehouses"
+              parent="menu_lebsouq_operations_category"
+              action="stock.action_warehouse_form"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin"
+              sequence="10"/>
+
+    <!-- 3. Catalog Category -->
+    <menuitem id="menu_lebsouq_catalog_category"
+              name="Catalog"
+              parent="menu_lebsouq_root"
+              groups="lebsouq_core.group_lebsouq_merchant_manager,lebsouq_core.group_lebsouq_admin,base.group_system"
+              sequence="30"/>
+
+    <menuitem id="menu_lebsouq_products"
+              name="Products"
+              parent="menu_lebsouq_catalog_category"
+              action="action_lebsouq_store_products"
+              groups="lebsouq_core.group_lebsouq_merchant_manager,lebsouq_core.group_lebsouq_admin,base.group_system"
+              sequence="10"/>
+
+    <menuitem id="menu_lebsouq_categories"
+              name="Categories"
+              parent="menu_lebsouq_catalog_category"
+              action="action_lebsouq_categories"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="20"/>
+
+    <record id="action_lebsouq_products_pending_moderation" model="ir.actions.act_window">
+        <field name="name">Pending Moderation</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('lebsouq_moderation_state', '=', 'pending_approval')]</field>
+        <field name="context">{'search_default_filter_needs_lebsouq_approval': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No products currently waiting for moderation!
+            </p>
+            <p>
+                Products submitted by merchants for listing on LebSouq.com will appear here for administrative review and approval.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_lebsouq_products_pending"
+              name="Pending Moderation"
+              parent="menu_lebsouq_catalog_category"
+              action="action_lebsouq_products_pending_moderation"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="20"/>
+
+    <record id="action_lebsouq_products_live" model="ir.actions.act_window">
+        <field name="name">Live on LebSouq.com</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('lebsouq_moderation_state', '=', 'approved')]</field>
+        <field name="context">{'search_default_filter_live_on_lebsouq': 1}</field>
+    </record>
+
+    <menuitem id="menu_lebsouq_products_live"
+              name="Live on Marketplace"
+              parent="menu_lebsouq_catalog_category"
+              action="action_lebsouq_products_live"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin,lebsouq_core.group_lebsouq_platform_admin"
+              sequence="30"/>
+
+    <!-- 4. Configuration Category -->
+    <menuitem id="menu_lebsouq_config_category"
+              name="Configuration"
+              parent="menu_lebsouq_root"
+              sequence="40"/>
+
+    <menuitem id="menu_lebsouq_settings"
+              name="Settings"
+              parent="menu_lebsouq_config_category"
+              action="base_setup.action_general_configuration"
+              groups="base.group_system,lebsouq_core.group_lebsouq_admin"
+              sequence="10"/>
+
+</odoo>

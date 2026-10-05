@@ -33,3 +33,22 @@ class ResConfigSettings(models.TransientModel):
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
+
+    def action_open_currency_rates(self):
+        self.ensure_one()
+        action = self.env.ref('quick_purchase.action_res_currency_rate_quick', raise_if_not_found=False)
+        if action:
+            res = action.read()[0]
+            if self.counter_currency_id:
+                ctx = dict(self.env.context)
+                ctx.update({'default_currency_id': self.counter_currency_id.id, 'search_default_currency_id': self.counter_currency_id.id})
+                res['context'] = ctx
+            return res
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Currency Rates'),
+            'res_model': 'res.currency.rate',
+            'view_mode': 'list,form',
+            'domain': [('company_id', '=', self.company_id.id)] if self.company_id else [],
+            'context': {'default_currency_id': self.counter_currency_id.id if self.counter_currency_id else False},
+        }

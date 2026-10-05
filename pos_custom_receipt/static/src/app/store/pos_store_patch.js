@@ -10,11 +10,10 @@ patch(PosStore.prototype, {
     },
 
     get showLbpDualCurrency() {
-        if (!this.config?.show_lbp_dual_currency) {
-            return false;
+        if (this.config?.show_lbp_dual_currency) {
+            return true;
         }
-        const counter = this.getCounterCurrency();
-        return !!counter;
+        return !!this.getCounterCurrency();
     },
 
     getCounterCurrency() {
@@ -29,8 +28,23 @@ patch(PosStore.prototype, {
             return null;
         }
         
-        const allCurrencies = this.models["res.currency"].getAll();
-        return allCurrencies.find(c => c.id === counterId);
+        let allCurrencies = [];
+        try {
+            allCurrencies = (this.models?.["res.currency"]?.getAll?.() || this.data?.models?.["res.currency"]?.getAll?.() || []);
+        } catch (e) {
+            allCurrencies = [];
+        }
+        const found = allCurrencies.find(c => c.id == counterId);
+        if (found) {
+            return found;
+        }
+        return {
+            id: Number(counterId),
+            name: "USD",
+            symbol: "$",
+            position: "before",
+            decimal_places: 2,
+        };
     },
 
     getExchangeRate() {
@@ -85,7 +99,7 @@ patch(PosStore.prototype, {
             minimumFractionDigits: decimals,
             maximumFractionDigits: decimals,
         });
-        const symbol = currency.symbol || (currency.name === 'LBP' ? 'L.L.' : currency.name);
+        const symbol = currency.symbol || (currency.name === 'LBP' ? 'ل.ل' : currency.name);
         return currency.position === 'after'
             ? `${formattedAmount} ${symbol}`
             : `${symbol} ${formattedAmount}`;
@@ -96,5 +110,27 @@ patch(PosStore.prototype, {
         if (!counter) return "";
         const totalCounter = this.toCounterAmount(amountBase);
         return this.formatCurrencyCustom(totalCounter, counter);
+    },
+
+    isCounterCurrencyPaymentMethod(paymentMethod) {
+        if (!paymentMethod) return false;
+        if (paymentMethod.is_counter_currency) return true;
+        const counter = this.getCounterCurrency();
+        const counterId = counter?.id || this.company?.counter_currency_id?.id || this.company?.counter_currency_id;
+
+        let journal = paymentMethod.journal_id;
+        if (typeof journal === 'number' && this.models && this.models['account.journal']) {
+            journal = this.models['account.journal'].get(journal);
+        }
+        const journalCurrId = journal?.currency_id?.id || journal?.currency_id;
+        if (counterId && journalCurrId && journalCurrId === counterId) return true;
+
+        const pmCurrId = paymentMethod.payment_currency_id?.id || paymentMethod.payment_currency_id || paymentMethod.currency_id?.id || paymentMethod.currency_id;
+        if (counterId && pmCurrId && pmCurrId === counterId) return true;
+
+        if (paymentMethod.name && (paymentMethod.name.includes('USD') || paymentMethod.name.includes('$'))) return true;
+        if (journal?.name && (journal.name.includes('USD') || journal.name.includes('$'))) return true;
+
+        return false;
     }
 });

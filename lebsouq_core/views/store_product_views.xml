@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. Dedicated Streamlined Store Product Form View -->
+    <record id="view_lebsouq_store_product_form" model="ir.ui.view">
+        <field name="name">product.template.form.lebsouq.store</field>
+        <field name="model">product.template</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <form string="LebSouq Store Product">
+                <header>
+                    <button name="action_approve_lebsouq_listing"
+                            string="Approve for LebSouq.com"
+                            type="object"
+                            class="btn-success"
+                            invisible="lebsouq_moderation_state != 'pending_approval'"
+                            groups="lebsouq_core.group_lebsouq_platform_admin,lebsouq_core.group_lebsouq_admin,base.group_system"/>
+                    <button name="action_reject_lebsouq_listing"
+                            string="Reject Listing"
+                            type="object"
+                            class="btn-danger"
+                            invisible="lebsouq_moderation_state != 'pending_approval'"
+                            groups="lebsouq_core.group_lebsouq_platform_admin,lebsouq_core.group_lebsouq_admin,base.group_system"/>
+                    <button name="action_submit_for_approval"
+                            string="Submit to LebSouq"
+                            type="object"
+                            class="btn-primary"
+                            invisible="lebsouq_moderation_state not in ('draft', 'rejected') or not is_lebsouq_visible"/>
+                    <field name="lebsouq_moderation_state"
+                           widget="statusbar"
+                           statusbar_visible="draft,pending_approval,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="%(product.product_variant_action)d" type="action"
+                                icon="fa-sitemap" class="oe_stat_button"
+                                invisible="product_variant_count &lt;= 1">
+                            <field string="Variants" name="product_variant_count" widget="statinfo"/>
+                        </button>
+                    </div>
+
+                    <!-- Rejection notice banner -->
+                    <div class="alert alert-danger mb-3" role="status" invisible="lebsouq_moderation_state != 'rejected'">
+                        <h5 class="alert-heading mb-1"><i class="fa fa-ban me-1"/> Marketplace Listing Rejected</h5>
+                        <p class="mb-0"><strong>Feedback:</strong> <field name="rejection_reason" readonly="1" class="d-inline"/></p>
+                    </div>
+
+                    <!-- Product Header (Image & Title) -->
+                    <div class="d-flex align-items-start mb-3">
+                        <field name="image_1920" widget="image" class="oe_avatar me-3" options="{'preview_image': 'image_128'}"/>
+                        <div class="oe_title flex-grow-1">
+                            <label for="name" string="Product Title"/>
+                            <h1 class="mb-2">
+                                <field name="name" placeholder="e.g. Lebanese Extra Virgin Olive Oil 1L"/>
+                            </h1>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small fw-bold">SLUG:</span>
+                                <field name="slug" placeholder="e.g. lebanese-extra-virgin-olive-oil-1l" class="oe_inline font-monospace small"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <group>
+                        <!-- Left Column: Classification & Identification -->
+                        <group string="Catalog Taxonomy &amp; Identification" name="group_taxonomy">
+                            <field name="categ_id" string="Category" required="1"
+                                   options="{'no_create': True, 'no_create_edit': True, 'no_quick_create': True}"/>
+                            <field name="default_code" string="Reference SKU" readonly="1"/>
+                            <field name="barcode" string="Barcode / EAN"/>
+                            <field name="uom_id" string="Unit of Measure" options="{'no_create': True}"/>
+                            <field name="is_active" string="Active on Storefront" widget="boolean_toggle"/>
+                            <field name="is_lebsouq_visible" string="Visible on Marketplace" widget="boolean_toggle"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                        </group>
+
+                        <!-- Right Column: Marketplace Pricing & Inventory -->
+                        <group string="Marketplace Pricing &amp; Inventory" name="group_pricing_inventory">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="list_price" string="Merchant Original Price" widget="monetary"/>
+                            <field name="compare_at_price" string="Compare At Price (MSRP)" widget="monetary"/>
+                            <field name="category_profit_margin" string="Platform Markup (%)" readonly="1"/>
+                            <field name="lebsouq_marketplace_price" string="LebSouq Retail Price" readonly="1" class="fw-bold fs-4 text-success"/>
+                            <field name="standard_price" string="Cost" widget="monetary" optional="hide"/>
+                            <separator string="Stock Inventory" class="mt-3"/>
+                            <field name="is_storable" string="Track Inventory" widget="boolean_toggle"/>
+                            <field name="qty_available" string="Current Quantity on Hand" readonly="1" invisible="not is_storable"/>
+                            <field name="product_variant_count" invisible="1"/>
+                            <field name="quick_qty" string="Set Stock Quantity" invisible="not is_storable or product_variant_count &gt; 1" placeholder="Directly set quantity"/>
+                            <div class="alert alert-info py-1 px-2 small mb-0" invisible="not is_storable or product_variant_count &lt;= 1">
+                                <i class="fa fa-info-circle me-1"/> Multiple variants configured: manage stock per variant in the <strong>Attributes &amp; Variants</strong> tab below.
+                            </div>
+                        </group>
+                    </group>
+
+                    <!-- Tabs: Storefront Description, Gallery Images & Variants -->
+                    <notebook>
+                        <page string="Storefront Description" name="page_description">
+                            <field name="description_sale" placeholder="Write an appealing description of your product, ingredients, provenance, or artisanal story for LebSouq.com customers..."/>
+                        </page>
+
+                        <page string="Gallery Images (public.product_images)" name="page_gallery">
+                            <field name="gallery_image_ids">
+                                <list editable="bottom">
+                                    <field name="image" widget="image" options="{'size': [50, 50]}"/>
+                                    <field name="product_variant_id" string="Variant (Optional)" 
+                                           domain="[('product_tmpl_id', '=', parent.id)]" 
+                                           options="{'no_create': True}" 
+                                           optional="show" 
+                                           column_invisible="parent.product_variant_count &lt;= 1"/>
+                                    <field name="alt_text" placeholder="SEO alt description"/>
+                                    <field name="sort_order" string="Sort Order"/>
+                                    <field name="image_url" optional="show" readonly="1"/>
+                                    <field name="created_at" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Attributes &amp; Variants" name="page_variants">
+                            <div class="oe_edit_only alert alert-info mb-3" role="status">
+                                <i class="fa fa-info-circle me-1"/> Add attributes (e.g. <strong>Size</strong>, <strong>Color</strong>, <strong>Volume</strong>, or <strong>Weight</strong>) and their available options. LebSouq automatically generates each variant combination with individual SKU, pricing, images, and inventory stock tracking.
+                            </div>
+                            <field name="attribute_line_ids" widget="one2many" context="{'show_attribute': False}">
+                                <list string="Attributes" editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="attribute_id" string="Attribute"/>
+                                    <field name="value_ids" widget="many2many_tags" 
+                                           options="{'color_field': 'color', 'no_create_edit': False}" 
+                                           context="{'default_attribute_id': attribute_id, 'show_attribute': False}"/>
+                                </list>
+                            </field>
+
+                            <div invisible="product_variant_count &lt;= 1" class="mt-4">
+                                <div class="d-flex align-items-center justify-content-between mb-2 border-bottom pb-2">
+                                    <h4 class="fw-bold mb-0 text-primary">Storefront Variants Matrix (<field name="product_variant_count" class="d-inline"/> Variants)</h4>
+                                    <span class="text-muted small">Manage individual variant image, pricing, compare-at MSRP, and physical stock on hand.</span>
+                                </div>
+                                <field name="product_variant_ids" context="{'default_is_storable': is_storable}">
+                                    <list editable="bottom" create="false" delete="false">
+                                        <field name="image_1920" widget="image" options="{'size': [36, 36]}" string=""/>
+                                        <field name="default_code" string="SKU" readonly="1"/>
+                                        <field name="product_template_variant_value_ids" widget="many2many_tags" string="Option Values" readonly="1"/>
+                                        <field name="lst_price" string="Merchant Price" widget="monetary"/>
+                                        <field name="category_profit_margin" string="Margin (%)" readonly="1" optional="show"/>
+                                        <field name="lebsouq_marketplace_price" string="LebSouq Price" readonly="1" decoration-bf="1" class="text-success"/>
+                                        <field name="compare_at_price" string="Compare At (MSRP)" widget="monetary" optional="show"/>
+                                        <field name="quick_qty" string="Stock Qty" column_invisible="parent.is_storable == False"/>
+                                        <field name="is_active" string="Active on Storefront" widget="boolean_toggle"/>
+                                        <field name="image_url" optional="hide" readonly="1"/>
+                                        <field name="attributes_json" optional="hide" readonly="1"/>
+                                        <field name="last_synced_at" optional="hide" readonly="1"/>
+                                    </list>
+                                </field>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 2. Streamlined Store Product Tree / List View -->
+    <record id="view_lebsouq_store_product_tree" model="ir.ui.view">
+        <field name="name">product.template.list.lebsouq.store</field>
+        <field name="model">product.template</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="LebSouq Products" sample="1">
+                <field name="image_128" widget="image" options="{'size': [36, 36]}" string=""/>
+                <field name="name" string="Product Title" class="fw-bold"/>
+                <field name="default_code" string="SKU"/>
+                <field name="categ_id" string="Category"/>
+                <field name="slug" optional="show" class="font-monospace small"/>
+                <field name="list_price" string="Merchant Price"/>
+                <field name="category_profit_margin" optional="show" string="Markup (%)"/>
+                <field name="lebsouq_marketplace_price" string="LebSouq Price" decoration-bf="1" class="text-success"/>
+                <field name="qty_available" string="Stock" decoration-danger="qty_available &lt;= 0 and is_storable"/>
+                <field name="is_active" string="Storefront Active" widget="boolean_toggle"/>
+                <field name="lebsouq_moderation_state" string="Moderation" widget="badge"
+                       decoration-info="lebsouq_moderation_state == 'pending_approval'"
+                       decoration-success="lebsouq_moderation_state == 'approved'"
+                       decoration-danger="lebsouq_moderation_state == 'rejected'"
+                       decoration-muted="lebsouq_moderation_state == 'draft'"/>
+                <field name="company_id" string="Store" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 3. Streamlined Store Product Kanban View -->
+    <record id="view_lebsouq_store_product_kanban" model="ir.ui.view">
+        <field name="name">product.template.kanban.lebsouq.store</field>
+        <field name="model">product.template</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <kanban sample="1">
+                <field name="id"/>
+                <field name="name"/>
+                <field name="default_code"/>
+                <field name="categ_id"/>
+                <field name="list_price"/>
+                <field name="lebsouq_marketplace_price"/>
+                <field name="qty_available"/>
+                <field name="is_active"/>
+                <field name="lebsouq_moderation_state"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-center mb-2">
+                            <field name="image_128" widget="image" options="{'size': [54, 54]}" class="oe_avatar me-2"/>
+                            <div class="overflow-hidden flex-grow-1">
+                                <h5 class="mb-1 text-truncate font-weight-bold">
+                                    <field name="name"/>
+                                </h5>
+                                <div class="text-muted small font-monospace">
+                                    <field name="default_code"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mb-2">
+                            <span class="fs-5 fw-bold text-success">
+                                <field name="lebsouq_marketplace_price" widget="monetary"/>
+                            </span>
+                            <span class="badge text-bg-light border small">
+                                Stock: <field name="qty_available"/>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                            <field name="lebsouq_moderation_state" widget="badge"
+                                   decoration-info="lebsouq_moderation_state == 'pending_approval'"
+                                   decoration-success="lebsouq_moderation_state == 'approved'"
+                                   decoration-danger="lebsouq_moderation_state == 'rejected'"
+                                   decoration-muted="lebsouq_moderation_state == 'draft'"/>
+                            <field name="is_active" widget="boolean_toggle"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 4. Product Search View Extension -->
+    <record id="view_lebsouq_store_product_search" model="ir.ui.view">
+        <field name="name">product.template.search.lebsouq.store</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <search string="Search LebSouq Products">
+                <field name="name" string="Product" filter_domain="['|', '|', ('name', 'ilike', self), ('default_code', 'ilike', self), ('slug', 'ilike', self)]"/>
+                <field name="categ_id" string="Category"/>
+                <separator/>
+                <filter string="Storefront Active" name="filter_active" domain="[('is_active', '=', True)]"/>
+                <filter string="Pending Moderation" name="filter_pending" domain="[('lebsouq_moderation_state', '=', 'pending_approval')]"/>
+                <filter string="Live on Marketplace" name="filter_approved" domain="[('lebsouq_moderation_state', '=', 'approved')]"/>
+                <filter string="Draft / Internal" name="filter_draft" domain="[('lebsouq_moderation_state', '=', 'draft')]"/>
+                <separator/>
+                <filter string="Out of Stock" name="filter_out_of_stock" domain="[('is_storable', '=', True), ('qty_available', '&lt;=', 0)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Category" name="group_by_category" context="{'group_by': 'categ_id'}"/>
+                    <filter string="Moderation Status" name="group_by_moderation" context="{'group_by': 'lebsouq_moderation_state'}"/>
+                    <filter string="Storefront Active" name="group_by_is_active" context="{'group_by': 'is_active'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 5. Window Action for Store Products -->
+    <record id="action_lebsouq_store_products" model="ir.actions.act_window">
+        <field name="name">Products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_lebsouq_store_product_search"/>
+        <field name="context">{
+            'default_sale_ok': True,
+            'default_purchase_ok': True,
+            'default_is_storable': True,
+            'default_type': 'consu',
+            'default_is_lebsouq_visible': True,
+            'default_is_active': True,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Add your first store product to LebSouq!
+            </p>
+            <p>
+                Manage your product catalog, pricing, category markup, inventory stock, and gallery images.
+            </p>
+        </field>
+    </record>
+
+    <!-- Action View Bindings to ensure custom views are loaded -->
+    <record id="action_lebsouq_store_products_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_lebsouq_store_product_tree"/>
+        <field name="act_window_id" ref="action_lebsouq_store_products"/>
+    </record>
+
+    <record id="action_lebsouq_store_products_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_lebsouq_store_product_kanban"/>
+        <field name="act_window_id" ref="action_lebsouq_store_products"/>
+    </record>
+
+    <record id="action_lebsouq_store_products_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_lebsouq_store_product_form"/>
+        <field name="act_window_id" ref="action_lebsouq_store_products"/>
+    </record>
+
+    <!-- 6. Variant Easy Edit View Extension for LebSouq Marketplace Fields -->
+    <record id="product_variant_easy_edit_view_inherit_lebsouq" model="ir.ui.view">
+        <field name="name">product.product.view.form.easy.inherit.lebsouq</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_variant_easy_edit_view"/>
+        <field name="arch" type="xml">
+            <group name="pricing" position="after">
+                <group name="lebsouq_marketplace" string="LebSouq Storefront &amp; Pricing">
+                    <field name="category_profit_margin" string="Category Margin (%)" readonly="1"/>
+                    <field name="lebsouq_marketplace_price" string="LebSouq Retail Price" readonly="1" class="fw-bold text-success"/>
+                    <field name="compare_at_price" widget="monetary"/>
+                    <field name="quick_qty" string="Set Stock Quantity" invisible="not is_storable"/>
+                    <field name="is_active" string="Active on Storefront" widget="boolean_toggle"/>
+                    <field name="image_url" readonly="1" widget="url" optional="show"/>
+                    <field name="attributes_json" readonly="1"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>

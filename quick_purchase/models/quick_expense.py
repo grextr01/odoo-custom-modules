@@ -62,10 +62,19 @@ class QuickExpense(models.Model):
             })
         return journal
 
-    @api.depends('total_amount', 'expense_currency_id', 'company_id.counter_currency_rate')
+    @api.depends('total_amount', 'expense_currency_id', 'company_id.counter_currency_rate', 'date')
     def _compute_total_amount_counter(self):
         for record in self:
-            rate = record.company_id.counter_currency_rate or 89500.0
+            counter = record.company_id.counter_currency_id
+            if counter and record.company_id.currency_id:
+                rate = self.env['res.currency']._get_conversion_rate(
+                    from_currency=counter,
+                    to_currency=record.company_id.currency_id,
+                    company=record.company_id,
+                    date=record.date or fields.Date.context_today(record)
+                ) or 89500.0
+            else:
+                rate = record.company_id.counter_currency_rate or 89500.0
             if record.expense_currency_id == record.company_id.counter_currency_id:
                 record.total_amount_counter = record.total_amount
             else:
@@ -76,12 +85,13 @@ class QuickExpense(models.Model):
         for record in self:
             if not record.expense_currency_id or record.expense_currency_id == record.company_id.currency_id:
                 record.exchange_rate = 1.0
-            elif record.expense_currency_id == record.company_id.counter_currency_id:
-                record.exchange_rate = record.company_id.counter_currency_rate or 89500.0
             else:
-                record.exchange_rate = record.expense_currency_id._get_conversion_rate(
-                    record.expense_currency_id, record.company_id.currency_id, record.company_id, record.date or fields.Date.today()
-                )
+                record.exchange_rate = self.env['res.currency']._get_conversion_rate(
+                    from_currency=record.expense_currency_id,
+                    to_currency=record.company_id.currency_id,
+                    company=record.company_id,
+                    date=record.date or fields.Date.context_today(record)
+                ) or 1.0
 
     @api.depends('total_amount', 'payment_line_ids.converted_amount')
     def _compute_payment_totals(self):
@@ -141,7 +151,15 @@ class QuickExpense(models.Model):
 
         base_curr = self.company_id.currency_id
         counter_curr = self.company_id.counter_currency_id
-        company_rate = self.company_id.counter_currency_rate or 89500.0
+        if counter_curr and base_curr:
+            company_rate = self.env['res.currency']._get_conversion_rate(
+                from_currency=counter_curr,
+                to_currency=base_curr,
+                company=self.company_id,
+                date=self.date or fields.Date.context_today(self)
+            ) or 89500.0
+        else:
+            company_rate = self.company_id.counter_currency_rate or 89500.0
 
         credit_move_lines = []
         for line in self.payment_line_ids:
@@ -198,13 +216,14 @@ class QuickExpense(models.Model):
 
         move_vals = {
             'date': self.date,
+            'company_id': self.company_id.id,
             'journal_id': journal.id,
             'ref': f"{self.name}: {self.description}",
             'move_type': 'entry',
             'line_ids': [(0, 0, debit_move_line)] + [(0, 0, c) for c in credit_move_lines],
         }
 
-        move = self.env['account.move'].create(move_vals)
+        move = self.env['account.move'].with_company(self.company_id).create(move_vals)
         move.action_post()
         self.move_id = move.id
 
@@ -323,16 +342,11 @@ class QuickExpensePaymentLine(models.Model):
             return
         pay_curr = self.journal_id.currency_id or self.company_id.currency_id
         exp_curr = self.expense_id.expense_currency_id or self.company_id.currency_id
-        rate = 1.0
+        date = self.expense_id.date or fields.Date.context_today(self)
         if pay_curr == exp_curr:
             rate = 1.0
-        elif pay_curr == self.company_id.counter_currency_id and exp_curr == self.company_id.currency_id:
-            rate = self.company_id.counter_currency_rate or 89500.0
-        elif pay_curr == self.company_id.currency_id and exp_curr == self.company_id.counter_currency_id:
-            counter_rate = self.company_id.counter_currency_rate or 89500.0
-            rate = 1.0 / counter_rate if counter_rate else 1.0
         else:
-            rate = pay_curr._get_conversion_rate(pay_curr, exp_curr, self.company_id, self.expense_id.date or fields.Date.today())
+            rate = self.env['res.currency']._get_conversion_rate(pay_curr, exp_curr, self.company_id, date)
         self.exchange_rate = rate
         if not self.amount and self.expense_id.amount_residual > 0:
             self.amount = round(self.expense_id.amount_residual / rate, 2) if rate else self.expense_id.amount_residual

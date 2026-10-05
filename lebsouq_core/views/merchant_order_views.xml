@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. Streamlined Merchant Kanban View -->
+    <record id="view_lebsouq_merchant_order_kanban" model="ir.ui.view">
+        <field name="name">sale.order.kanban.lebsouq.merchant</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="lebsouq_prep_status"
+                    create="false"
+                    delete="false"
+                    class="o_kanban_mobile"
+                    sample="1">
+                <field name="currency_id"/>
+                <field name="lebsouq_prep_status"/>
+                <field name="is_lebsouq_order"/>
+                <field name="order_lines_summary"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-baseline mb-2">
+                            <field name="name" class="fw-bolder fs-5 text-primary"/>
+                            <field name="amount_total" widget="monetary" class="fw-bolder fs-5 ms-auto text-dark"/>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            <i class="fa fa-calendar me-1" title="Order Date"/>
+                            <field name="date_order"/>
+                            <span class="mx-1">•</span>
+                            <i class="fa fa-user me-1" title="Customer"/>
+                            <field name="partner_id"/>
+                        </div>
+
+                        <!-- Distraction-free Items to Pack Card -->
+                        <div class="p-2 mb-2 bg-light rounded border">
+                            <div class="text-uppercase text-muted fw-bold small mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                                <i class="fa fa-box me-1 text-secondary" title="Items to Pack"/> Items to Pack:
+                            </div>
+                            <div class="fw-semibold text-dark" style="white-space: pre-line; font-size: 0.88rem; line-height: 1.4;">
+                                <field name="order_lines_summary"/>
+                            </div>
+                        </div>
+
+                        <!-- Customer Delivery Notes & Landmarks -->
+                        <div t-if="record.lebsouq_delivery_notes and record.lebsouq_delivery_notes.raw_value"
+                             class="small text-warning-emphasis mb-2 bg-warning bg-opacity-10 p-2 rounded border border-warning">
+                            <i class="fa fa-map-marker me-1" title="Delivery Note"/> <field name="lebsouq_delivery_notes"/>
+                        </div>
+
+                        <!-- 1-Click Action Button for Clerks -->
+                        <div class="mt-2 pt-2 border-top">
+                            <button name="action_mark_ready_for_pickup"
+                                    string="Mark Ready for Driver"
+                                    type="object"
+                                    class="btn btn-sm btn-success w-100 fw-bold shadow-sm"
+                                    invisible="lebsouq_prep_status != 'to_prepare'">
+                                <i class="fa fa-check-circle me-1" title="Ready"/> Mark Ready for Driver
+                            </button>
+                            <span t-if="record.lebsouq_prep_status.raw_value == 'ready_for_pickup'"
+                                  class="badge bg-warning text-dark w-100 py-1 fs-6">
+                                <i class="fa fa-clock-o me-1" title="Pending Pickup"/> Awaiting Driver Pickup
+                            </span>
+                            <span t-if="record.lebsouq_prep_status.raw_value == 'picked_up'"
+                                  class="badge bg-success w-100 py-1 fs-6">
+                                <i class="fa fa-truck me-1" title="Picked Up"/> Handed to Driver
+                            </span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 2. Simplified List View -->
+    <record id="view_lebsouq_merchant_order_tree" model="ir.ui.view">
+        <field name="name">sale.order.list.lebsouq.merchant</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <list string="LebSouq Orders Preparation" create="false" delete="false" decoration-muted="lebsouq_prep_status == 'cancelled'">
+                <field name="name" decoration-bf="1"/>
+                <field name="date_order"/>
+                <field name="partner_id"/>
+                <field name="order_lines_summary"/>
+                <field name="amount_total" widget="monetary" decoration-bf="1"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="lebsouq_prep_status" widget="badge"
+                       decoration-info="lebsouq_prep_status == 'to_prepare'"
+                       decoration-warning="lebsouq_prep_status == 'ready_for_pickup'"
+                       decoration-success="lebsouq_prep_status == 'picked_up'"
+                       decoration-danger="lebsouq_prep_status == 'cancelled'"/>
+                <button name="action_mark_ready_for_pickup"
+                        string="Mark Ready for Driver"
+                        type="object"
+                        class="btn btn-sm btn-success"
+                        invisible="lebsouq_prep_status != 'to_prepare'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 3. Simplified Retail Clerk Preparation Form View -->
+    <record id="view_lebsouq_merchant_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.lebsouq.merchant</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <form string="Store Order Fulfillment" create="false" delete="false">
+                <header>
+                    <button name="action_mark_ready_for_pickup"
+                            string="Mark Ready for Driver"
+                            type="object"
+                            class="btn btn-success fw-bold"
+                            invisible="lebsouq_prep_status != 'to_prepare'"/>
+                    <button name="action_mark_picked_up"
+                            string="Mark Picked Up"
+                            type="object"
+                            class="btn btn-primary"
+                            invisible="lebsouq_prep_status != 'ready_for_pickup'"/>
+                    <field name="lebsouq_prep_status"
+                           widget="statusbar"
+                           statusbar_visible="to_prepare,ready_for_pickup,picked_up"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="o_form_label text-muted">LebSouq Web Marketplace Order</span>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Order Details">
+                            <field name="partner_id" readonly="1" string="Customer"/>
+                            <field name="date_order" readonly="1"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Order Value &amp; Source">
+                            <field name="amount_total" widget="monetary" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="is_lebsouq_order" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <group string="Delivery Notes / Landmarks" invisible="not lebsouq_delivery_notes">
+                        <field name="lebsouq_delivery_notes" readonly="1" nolabel="1"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Items to Pack" name="items_to_pack">
+                            <field name="order_line" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty" string="Qty to Pack" decoration-bf="1"/>
+                                    <field name="price_unit" widget="monetary"/>
+                                    <field name="price_subtotal" widget="monetary"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 4. Search & Filter View -->
+    <record id="view_lebsouq_merchant_order_search" model="ir.ui.view">
+        <field name="name">sale.order.search.lebsouq.merchant</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <search string="Search LebSouq Orders">
+                <field name="name" string="Order Reference"/>
+                <field name="partner_id" string="Customer"/>
+                <separator/>
+                <filter string="To Prepare" name="filter_to_prepare" domain="[('lebsouq_prep_status', '=', 'to_prepare')]"/>
+                <filter string="Ready for Driver" name="filter_ready_for_pickup" domain="[('lebsouq_prep_status', '=', 'ready_for_pickup')]"/>
+                <filter string="Picked Up" name="filter_picked_up" domain="[('lebsouq_prep_status', '=', 'picked_up')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Preparation Status" name="group_by_prep_status" context="{'group_by': 'lebsouq_prep_status'}"/>
+                    <filter string="Order Date" name="group_by_date" context="{'group_by': 'date_order:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 5. Window Action -->
+    <record id="action_lebsouq_merchant_orders" model="ir.actions.act_window">
+        <field name="name">Incoming Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_lebsouq_merchant_order_search"/>
+        <field name="domain">[('is_lebsouq_order', '=', True)]</field>
+        <field name="context">{'create': False, 'search_default_filter_to_prepare': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No incoming web orders to prepare!
+            </p>
+            <p>
+                Customer orders placed on LebSouq.com will automatically arrive here for preparation and driver dispatch.
+            </p>
+        </field>
+    </record>
+
+    <!-- View Mode Links -->
+    <record id="action_lebsouq_merchant_orders_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_lebsouq_merchant_order_kanban"/>
+        <field name="act_window_id" ref="action_lebsouq_merchant_orders"/>
+    </record>
+
+    <record id="action_lebsouq_merchant_orders_view_tree" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_lebsouq_merchant_order_tree"/>
+        <field name="act_window_id" ref="action_lebsouq_merchant_orders"/>
+    </record>
+
+    <record id="action_lebsouq_merchant_orders_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_lebsouq_merchant_order_form"/>
+        <field name="act_window_id" ref="action_lebsouq_merchant_orders"/>
+    </record>
+
+</odoo>
+

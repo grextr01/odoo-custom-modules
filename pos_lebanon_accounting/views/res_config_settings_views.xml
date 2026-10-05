@@ -12,8 +12,11 @@
                     <setting string="Counter Currency" help="Secondary currency for dual-currency POS transactions (e.g. LBP or USD).">
                         <field name="counter_currency_id"/>
                     </setting>
-                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD).">
+                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD). Synchronized with core res.currency.rate.">
                         <field name="counter_currency_rate"/>
+                        <div class="mt-1">
+                            <button name="action_open_currency_rates" type="object" string="Manage Currency Rates" class="btn-link" icon="fa-arrow-right"/>
+                        </div>
                     </setting>
                     <setting string="Provision Multi-Currency POS Journals" help="Automatically create or update POS cash/digital journals, 5300xx liquidity accounts, and payment methods.">
                         <div class="mt-2">
@@ -40,8 +43,11 @@
                     <setting string="Counter Currency" help="Secondary currency for dual-currency accounting (e.g. LBP or USD).">
                         <field name="counter_currency_id"/>
                     </setting>
-                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD).">
+                    <setting string="Counter Currency Rate" help="Exchange rate of the counter currency (e.g. 89,500 LBP per USD). Synchronized with core res.currency.rate.">
                         <field name="counter_currency_rate"/>
+                        <div class="mt-1">
+                            <button name="action_open_currency_rates" type="object" string="Manage Currency Rates" class="btn-link" icon="fa-arrow-right"/>
+                        </div>
                     </setting>
                     <setting string="Provision Multi-Currency POS Journals" help="Scaffold dual-currency journals (CSHL, CSHU, WSHL, WSHU, PETU, PETL), 5300xx liquidity accounts, and POS payment methods.">
                         <div class="mt-2">

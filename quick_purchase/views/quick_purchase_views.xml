@@ -142,7 +142,7 @@
                             <field name="type"/>
                             <field name="categ_id" string="Product Category"/>
                             <field name="pos_categ_ids" widget="many2many_tags" string="POS Category" invisible="not available_in_pos"/>
-                            <field name="default_code" string="Reference"/>
+                            <field name="default_code" string="Reference" readonly="1"/>
                             <field name="barcode"/>
                             <field name="uom_id" string="Unit of Measure"/>
                             <field name="uom_po_id" string="Purchase Unit"/>

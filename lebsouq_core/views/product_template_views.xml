@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Product Template Form View Extension -->
+    <record id="product_template_only_form_view_inherit_lebsouq" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.lebsouq</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="priority">25</field>
+        <field name="arch" type="xml">
+            <!-- Header buttons & Moderation statusbar -->
+            <xpath expr="//header" position="inside">
+                <button name="action_approve_lebsouq_listing"
+                        string="Approve for LebSouq.com"
+                        type="object"
+                        class="btn-success"
+                        invisible="lebsouq_moderation_state != 'pending_approval'"
+                        groups="lebsouq_core.group_lebsouq_platform_admin,lebsouq_core.group_lebsouq_admin,base.group_system"/>
+                <button name="action_reject_lebsouq_listing"
+                        string="Reject Listing"
+                        type="object"
+                        class="btn-danger"
+                        invisible="lebsouq_moderation_state != 'pending_approval'"
+                        groups="lebsouq_core.group_lebsouq_platform_admin,lebsouq_core.group_lebsouq_admin,base.group_system"/>
+                <button name="action_submit_for_approval"
+                        string="Submit to LebSouq"
+                        type="object"
+                        class="btn-primary"
+                        invisible="lebsouq_moderation_state not in ('draft', 'rejected') or not is_lebsouq_visible"/>
+                <field name="lebsouq_moderation_state"
+                       widget="statusbar"
+                       statusbar_visible="draft,pending_approval,approved"/>
+            </xpath>
+
+            <!-- Rejection notice banner -->
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-2" role="status" invisible="lebsouq_moderation_state != 'rejected'">
+                    <h5 class="alert-heading mb-1"><i class="fa fa-ban me-1"/> Marketplace Listing Rejected</h5>
+                    <p class="mb-0"><strong>Reason:</strong> <field name="rejection_reason" readonly="1" class="d-inline"/></p>
+                </div>
+            </xpath>
+
+            <!-- Ensure default_code is strictly readonly in form -->
+            <xpath expr="//field[@name='default_code']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+
+            <!-- Restrict category selection: store admins can only select existing categories -->
+            <xpath expr="//field[@name='categ_id']" position="attributes">
+                <attribute name="options">{'no_create': True, 'no_create_edit': True, 'no_quick_create': True}</attribute>
+            </xpath>
+
+            <!-- LebSouq Marketplace Page in Notebook -->
+            <xpath expr="//notebook" position="inside">
+                <page string="LebSouq Marketplace" name="lebsouq_marketplace_product">
+                    <group>
+                        <group string="Marketplace Visibility &amp; Moderation">
+                            <field name="is_lebsouq_visible" widget="boolean_toggle"/>
+                            <field name="lebsouq_moderation_state" widget="badge"
+                                   decoration-info="lebsouq_moderation_state == 'pending_approval'"
+                                   decoration-success="lebsouq_moderation_state == 'approved'"
+                                   decoration-danger="lebsouq_moderation_state == 'rejected'"
+                                   decoration-muted="lebsouq_moderation_state == 'draft'"/>
+                            <field name="rejection_reason" readonly="1" invisible="not rejection_reason"/>
+                        </group>
+                        <group string="Marketplace Pricing &amp; Category Markup">
+                            <field name="list_price" string="Merchant Original Price" readonly="1"/>
+                            <field name="category_profit_margin" readonly="1"/>
+                            <field name="lebsouq_marketplace_price" readonly="1" class="fw-bold fs-5 text-success"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Template Search View Extension -->
+    <record id="product_template_search_view_inherit_lebsouq" model="ir.ui.view">
+        <field name="name">product.template.search.inherit.lebsouq</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <filter name="filter_to_sell" position="before">
+                <filter string="Needs LebSouq Approval"
+                        name="filter_needs_lebsouq_approval"
+                        domain="[('lebsouq_moderation_state', '=', 'pending_approval')]"/>
+                <filter string="Live on LebSouq.com"
+                        name="filter_live_on_lebsouq"
+                        domain="[('lebsouq_moderation_state', '=', 'approved')]"/>
+                <separator/>
+            </filter>
+            <filter name="categ_id" position="after">
+                <filter string="LebSouq Status"
+                        name="group_by_lebsouq_status"
+                        context="{'group_by': 'lebsouq_moderation_state'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- Product Template Tree / List View Extension -->
+    <record id="product_template_tree_view_inherit_lebsouq" model="ir.ui.view">
+        <field name="name">product.template.tree.inherit.lebsouq</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+            <field name="company_id" position="attributes">
+                <attribute name="optional">show</attribute>
+                <attribute name="string">Store</attribute>
+            </field>
+            <field name="list_price" position="after">
+                <field name="category_profit_margin" optional="show" string="Margin (%)"/>
+                <field name="lebsouq_marketplace_price" optional="show" string="LebSouq Price" decoration-bf="1"/>
+                <field name="is_lebsouq_visible" optional="show" widget="boolean_toggle"/>
+                <field name="lebsouq_moderation_state" optional="show" widget="badge"
+                       decoration-info="lebsouq_moderation_state == 'pending_approval'"
+                       decoration-success="lebsouq_moderation_state == 'approved'"
+                       decoration-danger="lebsouq_moderation_state == 'rejected'"
+                       decoration-muted="lebsouq_moderation_state == 'draft'"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

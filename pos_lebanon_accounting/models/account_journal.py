@@ -49,6 +49,9 @@ class AccountJournal(models.Model):
         if not company.exists():
             return False
 
+        # Set target company context for proper model defaults and company_dependent fields
+        self = self.with_company(company)
+
         # 1. Resolve and activate Base & Counter currencies (USD / LBP)
         usd_curr = self.env['res.currency'].search([('name', '=', 'USD')], limit=1)
         lbp_curr = self.env['res.currency'].search([('name', '=', 'LBP')], limit=1)
@@ -140,39 +143,53 @@ class AccountJournal(models.Model):
             },
         ]
 
-        Account = self.env['account.account']
-        Journal = self.env['account.journal']
-        PaymentMethod = self.env['pos.payment.method']
-        MoveLine = self.env['account.move.line']
+        Account = self.env['account.account'].with_company(company)
+        Journal = self.env['account.journal'].with_company(company)
+        PaymentMethod = self.env['pos.payment.method'].with_company(company)
+        MoveLine = self.env['account.move.line'].with_company(company)
 
         for spec in provision_specs:
             curr = spec['currency']
+            account_currency_id = curr.id if curr and curr != company.currency_id else False
+            journal_currency_id = curr.id if curr and curr != company.currency_id else False
 
-            # A. Provision Account (530001 - 530006)
-            account = Account.search([
-                ('code', '=', spec['account_code']),
-                ('company_ids', 'in', company.id),
+            # Check if journal already exists for this company
+            journal = Journal.search([
+                ('code', '=', spec['code']),
+                ('company_id', '=', company.id),
             ], limit=1)
 
-            account_currency_id = curr.id if curr and curr != company.currency_id else False
+            # A. Resolve or Provision Account
+            # Note: In Odoo 18, asset_cash accounts strictly CANNOT be shared between companies (len(company_ids) == 1).
+            # Accounts in branch/child companies cannot share duplicate codes with their parent company.
+            account = False
+            if journal and journal.default_account_id:
+                account = journal.default_account_id
 
             if not account:
-                # Check if account exists with this code in another company to link or create
-                existing_code_acc = Account.search([('code', '=', spec['account_code'])], limit=1)
-                if existing_code_acc and company.id not in existing_code_acc.company_ids.ids:
-                    existing_code_acc.write({'company_ids': [Command.link(company.id)]})
-                    account = existing_code_acc
-                else:
-                    account = Account.create({
-                        'name': spec['account_name'],
-                        'code': spec['account_code'],
-                        'account_type': 'asset_cash',
-                        'currency_id': account_currency_id,
-                        'company_ids': [Command.link(company.id)],
-                        'reconcile': False,
-                    })
+                account = Account.search([
+                    ('code', '=', spec['account_code']),
+                    ('company_ids', 'in', [company.id]),
+                ], limit=1)
+
+            if not account:
+                account = Account.search([
+                    ('name', '=', spec['account_name']),
+                    ('company_ids', 'in', [company.id]),
+                    ('account_type', '=', 'asset_cash'),
+                ], limit=1)
+
+            if not account:
+                target_code = Account._search_new_account_code(spec['account_code'], cache={})
+                account = Account.create({
+                    'name': spec['account_name'],
+                    'code': target_code,
+                    'account_type': 'asset_cash',
+                    'currency_id': account_currency_id,
+                    'company_ids': [Command.set([company.id])],
+                    'reconcile': False,
+                })
             else:
-                # Check if account already has move lines
                 has_moves = MoveLine.search_count([('account_id', '=', account.id)]) > 0
                 vals_to_update = {}
                 if not has_moves and account_currency_id and account.currency_id.id != account_currency_id:
@@ -183,16 +200,9 @@ class AccountJournal(models.Model):
                     try:
                         account.write(vals_to_update)
                     except Exception as e:
-                        _logger.warning("Could not update account %s: %s", spec['account_code'], str(e))
+                        _logger.warning("Could not update account %s for company %s: %s", account.code, company.name, str(e))
 
             # B. Provision Journal (CSHL, CSHU, WSHL, WSHU, PETU, PETL)
-            journal = Journal.search([
-                ('code', '=', spec['code']),
-                ('company_id', '=', company.id),
-            ], limit=1)
-
-            journal_currency_id = curr.id if curr and curr != company.currency_id else False
-
             if not journal:
                 journal = Journal.create({
                     'name': spec['journal_name'],

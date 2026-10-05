@@ -442,12 +442,12 @@ class PosSession(models.Model):
                 ('pos_session_id', '=', session.id),
                 ('payment_type', '=', 'outbound'),
                 ('state', 'in', ('posted', 'paid')),
-                ('currency_id', '=', session.company_id.currency_id)
+                ('currency_id', '=', session.company_id.currency_id.id)
             ])
             expense_lines = self.env['quick.expense.payment.line'].search([
                 ('pos_session_id', '=', session.id),
                 ('expense_id.state', '=', 'posted'),
-                ('payment_currency_id', '=', session.company_id.currency_id)
+                ('payment_currency_id', '=', session.company_id.currency_id.id)
             ])
             session.cash_register_balance_end -= (sum(payments.mapped('amount')) + sum(expense_lines.mapped('amount')))
             session.cash_register_difference = session.cash_register_balance_end_real - session.cash_register_balance_end

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_users_form_lebsouq_inherit" model="ir.ui.view">
+        <field name="name">res.users.form.lebsouq.inherit</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='account_security']" position="inside">
+                <group string="LebSouq Security Policies">
+                    <field name="must_change_password"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
